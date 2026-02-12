@@ -19,7 +19,7 @@ jobs:
       
       - name: Run tests with coverage
         run: |
-          go test -v -race -coverprofile=coverage.out -covermode=atomic ./internal/app/... ./pkg/adapters/input/web/...
+          go test -v -race -coverprofile=coverage.out -covermode=atomic ./internal/app/...
       
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4

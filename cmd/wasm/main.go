@@ -1,3 +1,5 @@
+//go:build js && wasm
+
 package main
 
 import (
@@ -27,6 +29,7 @@ func main() {
 	deltaTime := getDeltaTime(cfg.Fps)
 	cfg.DeltaTime = float64(deltaTime) / 1000.0
 
+	cfg.ProcessParams()
 	squash := app.NewSquash(w, h, cfg)
 	inputwasm.SetupMouseHandlers(squash, canvasElement, cfg)
 

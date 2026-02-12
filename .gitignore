@@ -4,3 +4,4 @@ coverage*.html
 bin/web/*.html
 bin/web/*.js
 bin/web/*.wasm
+bin/terminal/squash-terminal

@@ -58,13 +58,13 @@ func NewSquash(w, h float64, cfg Config) *Squash {
 }
 
 func (p *Squash) Reset(cfg Config) {
-	p.loadConfigDefaul(cfg)
+	p.reloadConfig(cfg)
 	p.BallSize = calcBallSize(cfg.BallScale)
 	p.PaddleY = calcRespawPaddleY(p.Height, p.PaddleH)
 	p.respawnBall()
 }
 
-func (p *Squash) loadConfigDefaul(cfg Config) {
+func (p *Squash) reloadConfig(cfg Config) {
 	p.DebugMode = cfg.Debug
 	p.Fps = cfg.Fps
 	p.DeltaTime = cfg.DeltaTime

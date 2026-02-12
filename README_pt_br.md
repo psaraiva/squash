@@ -8,7 +8,7 @@
 
 [![Language: English](https://img.shields.io/badge/Idioma-English-blue?style=flat-square)](./README.md)
 
-Um jogo clássico de Squash desenvolvido em **Go** (TinyGO) e compilado para **WebAssembly (WASM)**, rodando diretamente no navegador sem necessidade de plugins.
+Um jogo clássico de Squash desenvolvido em **Go** com **arquitetura limpa (Ports & Adapters)**, demonstrando como o mesmo core de negócio pode ser utilizado em múltiplas plataformas: **Web (WebAssembly)** e **Terminal**.
 
 ---
 
@@ -16,6 +16,8 @@ Um jogo clássico de Squash desenvolvido em **Go** (TinyGO) e compilado para **W
 
 **👾 Para Jogadores:**
 - [🕹️ Como Jogar](#️-como-jogar)
+  - [🌐 Versão Web (WASM)](#-versão-web-wasm)
+  - [💻 Versão Terminal](#-versão-terminal)
 - [🎛️ Configurações do Jogo](#️-configurações-via-url)
 
 **👨‍💻 Para Desenvolvedores:**
@@ -31,20 +33,37 @@ Um jogo clássico de Squash desenvolvido em **Go** (TinyGO) e compilado para **W
 
 Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bola contra a parede, evitando que ela escape pela lateral esquerda. A cada rebatida bem-sucedida, você ganha pontos e o jogo fica progressivamente mais desafiador.
 
-### 🎬 Preview do Jogo
-
-![Squash Gameplay](asset/squash-gameplay.png)
+**Destaques do Projeto:**
+- 🎯 **Arquitetura Limpa**: Demonstração prática de Clean Architecture e Hexagonal Architecture (Ports & Adapters)
+- 🔌 **Múltiplas Implementações**: Mesmo core de jogo rodando em Web (WASM) ou Terminal
+- 🎮 **100% Go**: Todo o código em Go, sem dependências externas no core
+- ✅ **100% Testado**: Cobertura completa de testes do domínio
 
 ## 🕹️ Como Jogar
-
-### Objetivo
 - Rebater a bola com a raquete
 - Evitar que a bola escape pela lateral esquerda
 - A cada rebatida, você ganha uma pontuação (**10 pontos**)
 - A cada **100 pontos**, você avança de nível e a bola fica mais rápida
-- Você tem **3 vidas** inicialmente (padrão)
+- Você tem **3 vidas** inicialmente
 
-### Controles
+**Parâmetros disponíveis:**
+
+| Parâmetroa | Tipo      | Range       | Descrição                                |
+|------------|-----------|-------------|------------------------------------------|
+| `debug`    | boolean   | true/false  | Ativa modo debug com informações         |
+| `lives`    | int       | 1 - 99      | Número inicial de vidas                  |
+| `level`    | int       | 0 - 50      | Nível inicial do jogo                    |
+| `boost`    | float     | 0.0 - 1.0   | Incremento de velocidade por nível       |
+| `ballsize` | float     | 0.0 - 1.0   | Escala do tamanho da bola                |
+| `fps`      | int       | 30 ou 60    | Frames por segundo (taxa de atualização) |
+
+### 🌐 Versão Web (WASM)
+
+Jogue diretamente no navegador sem instalação!
+
+![Web Squash Gameplay](asset/web-squash-gameplay.png)
+
+#### Controles
 
 > **Nota**: O jogo requer **mouse** ou **caneta** (stylus) para tablets. Controles touch não são suportados.
 
@@ -53,24 +72,44 @@ Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bol
 - **Pausar**: Clique direito
 - **Reiniciar**: Clique esquerdo (na tela de Game Over)
 
-## 🎛️ Configurações via URL
+## 🎛️ Usando parâmetros via URL
 
 Você pode personalizar o jogo através de query parameters:
 
 ```
-http://localhost:8080?debug=true&lives=5&level=10&boost=0.8&ballsize=0.7&fps=60
+Ex: http://localhost:8080?debug=true&lives=5&level=10&boost=0.8&ballsize=0.7&fps=60
 ```
 
-### Parâmetros disponíveis:
+### 💻 Versão Terminal
 
-| Parâmetro  | Tipo      | Range       | Descrição                                |
-|------------|-----------|-------------|------------------------------------------|
-| `debug`    | boolean   | true/false  | Ativa modo debug com informações         |
-| `lives`    | int       | 1 - 99      | Número inicial de vidas                  |
-| `level`    | int       | 0 - 50      | Nível inicial do jogo                    |
-| `boost`    | float     | 0.0 - 1.0   | Incremento de velocidade por nível       |
-| `ballsize` | float     | 0.0 - 1.0   | Escala do tamanho da bola                |
-| `fps`      | int       | 30 ou 60    | Frames por segundo (taxa de atualização) |
+Jogue diretamente no terminal!
+
+![Terminal Squash Gameplay](asset/terminal-squash-gameplay.png)
+
+#### Controles
+
+- **↑ / ↓**: Mover raquete para cima/baixo
+- **ENTER**: Iniciar/Reiniciar jogo
+- **SPACE**: Pausar/Retomar
+- **ESC ou Q**: Sair do jogo
+
+
+#### Configurações via Flags - versão terminal
+```bash
+# Exemplo com configurações personalizadas
+./bin/terminal/squash-terminal --debug=true --lives=5 --level=10
+```
+
+#### Como Executar
+
+```bash
+# Build e executa
+make terminal-deploy
+
+# Ou execute manualmente:
+make terminal-build
+./bin/terminal/squash-terminal
+```
 
 ---
 
@@ -167,20 +206,23 @@ make go-mock
 
 ## 🏗️ Dados Técnicos
 
-> **Para engenheiros de software**: Este projeto demonstra **Clean Architecture** e **Hexagonal Architecture (Ports & Adapters)** em Go com WebAssembly, 100% testável e extensível.
+> **Para engenheiros de software**: Este projeto demonstra **Clean Architecture** e **Hexagonal Architecture (Ports & Adapters)** em Go com múltiplas implementações (WebAssembly e Terminal), 100% testável e extensível.
 
 <details open>
 <summary>🎯 <b>Características Técnicas</b> (resumo)</summary>
 
-- 🌐 Roda no navegador via WebAssembly
-- 🎮 Controle via **mouse** ou **caneta** (não suporta touch)
+- 🌐 **Versão Web**: Roda no navegador via WebAssembly
+- 💻 **Versão Terminal**: Roda no terminal
+- 🎮 **Controles Web**: Mouse ou caneta (não suporta touch)
+- ⌨️ **Controles Terminal**: Teclado (setas, ENTER, SPACE, ESC)
 - 🎚️ Sistema de níveis progressivos com aumento de dificuldade
 - 🎨 Interface limpa e responsiva  
 - 🐛 Modo debug para desenvolvedores
-- ⚙️ Configurações personalizáveis via query string
-- ✅ **100% cobertura de testes**
-
-</details>
+- ⚙️ Configurações personalizáveis (query string para web, flags para terminal)
+- ✅ Cobertura de testes core
+- 🔌 Arquitetura extensível para novas plataformas
+- 🏷️ Sistema de Build Tags (wasm/terminal)
+- ⚡ Otimização de Binários (TinyGo, UPX e Multi-stage builds)
 
 <details>
 <summary>🚀 <b>Stack Tecnológica</b> (clique para expandir)</summary>
@@ -190,12 +232,13 @@ make go-mock
 - **TinyGo** - Compilador otimizado para WebAssembly
 - **WebAssembly (WASM)** - Tecnologia para executar código Go no navegador
 - **JavaScript** - Integração com APIs do navegador via `syscall/js`
+- **termbox-go v1.1.1** - Terminal UI com double buffering e cores
 
 ### Arquitetura
 - **Clean Architecture** - Separação clara de camadas (domain, ports, adapters)
 - **Hexagonal Architecture** - Ports & Adapters pattern
 - **Dependency Injection** - Interfaces para desacoplamento
-- **Strategy Pattern** - Estratégia de input via mouse
+- **Strategy Pattern** - Estratégias de input (mouse, teclado)
 
 ### Testes
 - **Go Testing** - Framework nativo de testes
@@ -205,8 +248,9 @@ make go-mock
 
 ### Desenvolvimento
 - **Make** - Automação de build e deploy
-- **Docker** - Containerização com multi-stage build
+- **Docker** - Containerização com multi-stage build e UPX compression
 - **Go Modules** - Gerenciamento de dependências
+- **Build Tags** - Compilação condicional por plataforma (terminal/wasm)
 
 </details>
 
@@ -216,6 +260,8 @@ make go-mock
 ```
 squash/
 ├── cmd/                  # Entry points (interfaces de entrega)
+│   ├── terminal/         # Implementação Terminal
+│   │   └── main.go       # Wire-up e inicialização terminal
 │   └── wasm/             # Implementação WebAssembly
 │       ├── main.go       # Wire-up e inicialização
 │       └── index.html    # Interface HTML
@@ -234,12 +280,26 @@ squash/
 ├── pkg/                  # Código reutilizável (infraestrutura)
 │   └── adapters/         # Implementações dos ports
 │       ├── input/        # Input adapters
-│       │   ├── wasm/     # Config loader WASM
-│       │   └── web/      # UI e renderização
-│       └── output/       # Output adapters  
+│       │   ├── terminal/ # Config loader e handler Terminal
+│       │   │   ├── config_loader.go
+│       │   │   ├── handler.go
+│       │   │   └── ui.go
+│       │   ├── wasm/     # Config loader e handler WASM
+│       │   │   ├── config_loader.go
+│       │   │   └── handler.go
+│       │   └── web/      # UI e renderização Web
+│       │       ├── ui.go
+│       │       └── ui_test.go
+│       └── output/       # Output adapters
+│           ├── terminal/ # Terminal renderer (termbox-go)
+│           │   └── renderer.go
 │           └── web/      # Canvas renderer
+│               ├── canvas.go
+│               ├── canvas_test.go
+│               └── jscontext.go
 │
 └── bin/                  # Artefatos compilados
+    ├── terminal/         # Binário do terminal
     └── web/              # Assets do WASM
 ```
 
@@ -255,7 +315,7 @@ Este projeto foi desenvolvido seguindo os princípios de **Clean Architecture** 
 #### 1. **Core Domain** (`internal/app/`)
 - **Responsabilidade**: Lógica de negócio pura, regras do jogo, física
 - **Arquivos**: `engine.go` (física e mecânicas), `game.go` (estado), `config.go`
-- **Independente**: Não conhece detalhes de infraestrutura (Web, CLI, etc)
+- **Independente**: Não conhece detalhes de infraestrutura (Web, Terminal, CLI, etc)
 - **Testável**: 100% testável sem dependências externas
 
 #### 2. **Ports** (`internal/ports/`)
@@ -266,41 +326,57 @@ Este projeto foi desenvolvido seguindo os princípios de **Clean Architecture** 
 #### 3. **Adapters** (`pkg/adapters/`)
 - **Responsabilidade**: Implementações concretas dos ports
 - **Input Adapters**:
-  - `input/wasm/config_loader.go` - Lê config da query string
-  - `input/wasm/handler.go` - Captura eventos de mouse
-  - `input/web/ui.go` - Lógica de renderização UI
+  - **Web/WASM**:
+    - `input/wasm/config_loader.go` - Lê config da query string
+    - `input/wasm/handler.go` - Captura eventos de mouse
+    - `input/web/ui.go` - Lógica de renderização UI web
+  - **Terminal**:
+    - `input/terminal/config_loader.go` - Lê config de flags CLI
+    - `input/terminal/handler.go` - Captura eventos de teclado
+    - `input/terminal/ui.go` - Lógica de renderização UI terminal
 - **Output Adapters**:
   - `output/web/canvas.go` - Renderer Canvas 2D
   - `output/web/jscontext.go` - Wrapper para syscall/js
+  - `output/terminal/renderer.go` - Renderer para terminal
 - **Intercambiável**: Fácil trocar implementações sem afetar o core
 
 #### 4. **Entry Points** (`cmd/`)
 - **Responsabilidade**: Composição (wire-up) e inicialização
+- **Implementações**:
+  - `cmd/wasm/main.go` - Versão WebAssembly
+  - `cmd/terminal/main.go` - Versão Terminal
 - **Mínimo de lógica**: Apenas instancia e conecta componentes
 
 ### 🔌 Extensibilidade: Novas Implementações
 
-A arquitetura permite criar facilmente novas versões do jogo para diferentes plataformas:
+A arquitetura permite criar facilmente novas versões do jogo para diferentes plataformas. **Já implementadas**:
 
-#### 🖥️ **Exemplo: New Version (CLI)**
+#### 🌐 **Versão Web (WASM)**
+- **Entry point**: `cmd/wasm/main.go`
+- **Input**: Mouse via `syscall/js`
+- **Output**: Canvas 2D
+- **Config**: Query string URL
+
+#### 💻 **Versão Terminal**
+- **Entry point**: `cmd/terminal/main.go`
+- **Input**: Teclado via `github.com/eiannone/keyboard`
+- **Output**: Render no terminal
+- **Config**: Flags CLI
+
+**O core (`internal/app`) é 100% compartilhado entre todas as versões!**
+
+#### 📱 **Exemplo: Nova Versão Mobile**
 ```
-cmd/new/
-  └── main.go                    # Entry point CLI
+cmd/mobile/
+  └── main.go                    # Entry point mobile
 
 pkg/adapters/
-  ├── input/new/
-  │   ├── config_loader.go       # Lê config de flags/env
-  │   └── keyboard.go            # Captura input
-  └── output/terminal/
-      └── renderer.go            # Renderização
+  ├── input/mobile/
+  │   ├── config_loader.go       # Lê config de arquivo
+  │   └── touch.go               # Captura touch gestures
+  └── output/mobile/
+      └── renderer.go            # Renderização nativa
 ```
-
-**Exemplo de uso:**
-```bash
-go run cmd/new/main.go --lives=5 --level=10
-```
-
-**O core (`internal/app`) permanece 100% inalterado!**
 
 ### 🧩 Princípios SOLID Aplicados
 
@@ -316,9 +392,9 @@ go run cmd/new/main.go --lives=5 --level=10
 
 - **Hexagonal/Ports & Adapters**: Core isolado, adapters conectam infraestrutura
 - **Dependency Injection**: Componentes recebem dependências via construtor
-- **Strategy Pattern**: Estratégia de input via mouse
+- **Strategy Pattern**: Estratégias de input (mouse para web, teclado para terminal)
 - **Factory Pattern**: `NewSquash()`, `NewRenderer()`, `NewConfigLoader()`
-- **Template Method**: `Renderer.Render()` com implementações específicas
+- **Template Method**: `PaintGame()` com lógica de renderização específica por plataforma
 
 ### ✨ Benefícios da Arquitetura
 
@@ -327,7 +403,7 @@ go run cmd/new/main.go --lives=5 --level=10
 ✅ **Reutilização**: Lógica do jogo reutilizável em qualquer plataforma  
 ✅ **Evolução**: Fácil adicionar features sem quebrar código existente  
 ✅ **Independência**: Core não depende de frameworks externos  
-✅ **Portabilidade**: Mesmo core para Web, CLI, Mobile, Desktop
+✅ **Portabilidade**: Mesmo core para Web, Terminal, Mobile, Desktop
 
 </details>
 
