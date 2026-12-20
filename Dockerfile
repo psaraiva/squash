@@ -1,12 +1,16 @@
 # Stage 1: Build
 FROM tinygo/tinygo:0.33.0 AS builder
 
+USER root
 WORKDIR /app
+RUN chown tinygo:tinygo /app
 
-COPY go.mod go.sum ./
+USER tinygo
+
+COPY --chown=tinygo:tinygo go.mod go.sum ./
 RUN go mod download
 
-COPY . .
+COPY --chown=tinygo:tinygo . .
 
 RUN mkdir -p bin/web
 
