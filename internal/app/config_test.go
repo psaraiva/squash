@@ -6,21 +6,21 @@ import (
 
 func TestProcessParams(t *testing.T) {
 	tests := []struct {
-		name           string
-		input          Config
-		expectedLives  int
-		expectedLevel  int
-		expectedSpeed  float64
-		expectedScale  float64
-		expectedFps    int
+		name          string
+		input         Config
+		expectedLives int
+		expectedLevel int
+		expectedSpeed float64
+		expectedScale float64
+		expectedFps   int
 	}{
 		{
 			name: "Valid parameters - no changes",
 			input: Config{
-				InitialLives:    3,
-				InitialLevel:    5,
-				SpeedIncrement:  0.5,
-				BallScale:       0.7,
+				InitialLives:   3,
+				InitialLevel:   5,
+				SpeedIncrement: 0.5,
+				BallScale:      0.7,
 				Fps:            60,
 			},
 			expectedLives: 3,
@@ -32,10 +32,10 @@ func TestProcessParams(t *testing.T) {
 		{
 			name: "Invalid lives - should set to default",
 			input: Config{
-				InitialLives:    0,    // Invalid: < 1
-				InitialLevel:    5,
-				SpeedIncrement:  0.5,
-				BallScale:       0.7,
+				InitialLives:   0, // Invalid: < 1
+				InitialLevel:   5,
+				SpeedIncrement: 0.5,
+				BallScale:      0.7,
 				Fps:            60,
 			},
 			expectedLives: DefaultInitialLives,
@@ -47,10 +47,10 @@ func TestProcessParams(t *testing.T) {
 		{
 			name: "Invalid level - should set to default",
 			input: Config{
-				InitialLives:    3,
-				InitialLevel:    -1,   // Invalid: < 0
-				SpeedIncrement:  0.5,
-				BallScale:       0.7,
+				InitialLives:   3,
+				InitialLevel:   -1, // Invalid: < 0
+				SpeedIncrement: 0.5,
+				BallScale:      0.7,
 				Fps:            60,
 			},
 			expectedLives: 3,
@@ -62,10 +62,10 @@ func TestProcessParams(t *testing.T) {
 		{
 			name: "Invalid speed - should set to default",
 			input: Config{
-				InitialLives:    3,
-				InitialLevel:    5,
-				SpeedIncrement:  -0.1,  // Invalid: < 0.0
-				BallScale:       0.7,
+				InitialLives:   3,
+				InitialLevel:   5,
+				SpeedIncrement: -0.1, // Invalid: < 0.0
+				BallScale:      0.7,
 				Fps:            60,
 			},
 			expectedLives: 3,
@@ -77,10 +77,10 @@ func TestProcessParams(t *testing.T) {
 		{
 			name: "Invalid ball scale - should set to default",
 			input: Config{
-				InitialLives:    3,
-				InitialLevel:    5,
-				SpeedIncrement:  0.5,
-				BallScale:       -0.1,  // Invalid: < 0.0
+				InitialLives:   3,
+				InitialLevel:   5,
+				SpeedIncrement: 0.5,
+				BallScale:      -0.1, // Invalid: < 0.0
 				Fps:            60,
 			},
 			expectedLives: 3,
@@ -92,11 +92,11 @@ func TestProcessParams(t *testing.T) {
 		{
 			name: "Invalid fps - should set to default",
 			input: Config{
-				InitialLives:    3,
-				InitialLevel:    5,
-				SpeedIncrement:  0.5,
-				BallScale:       0.7,
-				Fps:            30,    // Invalid: != 60
+				InitialLives:   3,
+				InitialLevel:   5,
+				SpeedIncrement: 0.5,
+				BallScale:      0.7,
+				Fps:            30, // Invalid: != 60
 			},
 			expectedLives: 3,
 			expectedLevel: 5,

@@ -31,7 +31,7 @@ Um jogo clássico de Squash desenvolvido em **Go** com **arquitetura limpa (Port
 
 ## 📋 Sobre o Jogo
 
-Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bola contra a parede, evitando que ela escape pela lateral esquerda. A cada rebatida bem-sucedida, você ganha pontos e o jogo fica progressivamente mais desafiador.
+Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bola contra a parede, evitando que ela escape por baixo. A cada rebatida bem-sucedida, você ganha pontos e o jogo fica progressivamente mais desafiador.
 
 **Destaques do Projeto:**
 - 🎯 **Arquitetura Limpa**: Demonstração prática de Clean Architecture e Hexagonal Architecture (Ports & Adapters)
@@ -41,7 +41,7 @@ Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bol
 
 ## 🕹️ Como Jogar
 - Rebater a bola com a raquete
-- Evitar que a bola escape pela lateral esquerda
+- Evitar que a bola escape por baixo
 - A cada rebatida, você ganha uma pontuação (**10 pontos**)
 - A cada **100 pontos**, você avança de nível e a bola fica mais rápida
 - Você tem **3 vidas** inicialmente
@@ -67,9 +67,10 @@ Jogue diretamente no navegador sem instalação!
 
 > **Nota**: O jogo requer **mouse** ou **caneta** (stylus) para tablets. Controles touch não são suportados.
 
-- **Mover raquete**: Movimente o mouse (ou caneta) verticalmente
+- **Mover raquete**: Movimente o mouse (ou caneta) horizontalmente
 - **Iniciar jogo**: Clique esquerdo
 - **Pausar**: Clique direito
+- **Mudar o tamanho do jogo**: Redimensione a janela e recarregue a página (o tamanho é definido uma única vez, ao carregar; área visível mínima da página: 379x506)
 - **Reiniciar**: Clique esquerdo (na tela de Game Over)
 
 ## 🎛️ Usando parâmetros via URL
@@ -88,10 +89,12 @@ Jogue diretamente no terminal!
 
 #### Controles
 
-- **↑ / ↓**: Mover raquete para cima/baixo
+- **← / →**: Mover raquete para esquerda/direita
 - **ENTER**: Iniciar/Reiniciar jogo
 - **SPACE**: Pausar/Retomar
 - **ESC ou Q**: Sair do jogo
+
+> **Nota**: O terminal precisa ter no mínimo **62 colunas x 40 linhas** (verificado uma única vez, ao iniciar).
 
 
 #### Configurações via Flags - versão terminal
@@ -104,7 +107,7 @@ Jogue diretamente no terminal!
 
 ```bash
 # Build e executa
-make terminal-deploy
+make terminal-run
 
 # Ou execute manualmente:
 make terminal-build
@@ -121,8 +124,8 @@ make terminal-build
 ### Pré-requisitos
 
 **Opção 1: Execução Local**
-- Go 1.23+
-- TinyGo (para compilar para WASM)
+- Go 1.27+
+- TinyGo 0.45+ (para compilar para WASM)
 
 **Opção 2: Execução com Docker**
 - Docker instalado
@@ -141,7 +144,7 @@ cd squash
 
 ```bash
 # Build e executa em um único comando
-make docker-deploy
+make docker-web-deploy
 ```
 
 Acesse: `http://localhost:8080`
@@ -149,15 +152,16 @@ Acesse: `http://localhost:8080`
 **Comandos Docker disponíveis:**
 
 ```bash
-make docker-build    # Constrói a imagem Docker
-make docker-run      # Executa o container
-make docker-stop     # Para e remove o container
-make docker-clean    # Remove container e imagem
+make docker-web-build     # Constrói a imagem Docker
+make docker-web-run       # Executa o container
+make docker-web-stop      # Para e remove o container
+make docker-web-clean     # Remove container e imagem
+make docker-terminal-run  # Constrói e executa a versão terminal em um container
 ```
 
 #### 💻 **Opção 2: Execução Local**
 
-Requer Go 1.23+ e TinyGo instalados.
+Requer Go 1.27+ e TinyGo 0.45+ instalados.
 
 ```bash
 # Instale as dependências
@@ -167,8 +171,8 @@ go mod download
 make web-deploy-local
 
 # Ou execute os comandos separadamente:
-make web-build        # Compila para WASM
-make web-serve-start  # Inicia servidor HTTP
+make web-build              # Compila para WASM
+make web-serve-local-start  # Inicia servidor HTTP
 ```
 
 Acesse: `http://localhost:8080`
@@ -228,7 +232,7 @@ make go-mock
 <summary>🚀 <b>Stack Tecnológica</b> (clique para expandir)</summary>
 
 ### Core
-- **Go 1.23** - Linguagem de programação principal
+- **Go 1.27** - Linguagem de programação principal
 - **TinyGo** - Compilador otimizado para WebAssembly
 - **WebAssembly (WASM)** - Tecnologia para executar código Go no navegador
 - **JavaScript** - Integração com APIs do navegador via `syscall/js`
@@ -270,7 +274,9 @@ squash/
 │   ├── app/              # Motor do jogo e regras de negócio
 │   │   ├── config.go     # Configurações e valores padrão
 │   │   ├── engine.go     # Física e mecânicas do jogo
-│   │   └── game.go       # Estado e entidades do jogo
+│   │   ├── game.go       # Estado e entidades do jogo
+│   │   ├── screen.go     # Medidas lógicas e tamanhos mínimos
+│   │   └── viewport.go   # Escala para a área disponível
 │   │
 │   └── ports/            # Contratos/Interfaces
 │       ├── config.go     # Interface ConfigProvider

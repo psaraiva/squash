@@ -11,9 +11,8 @@ import (
 
 var ErrQuit = errors.New("quit game")
 
-const (
-	PaddleSpeed = 30.0
-)
+// Distância lógica percorrida pela raquete a cada tecla.
+const PaddleSpeed = 30.0
 
 type InputHandler struct {
 	squash *app.Squash
@@ -27,45 +26,60 @@ func NewInputHandler(squash *app.Squash, cfg app.Config) *InputHandler {
 	}
 }
 
-func (h *InputHandler) ProcessInput() error {
-	ev := termbox.PollEvent()
-	
-	if ev.Type == termbox.EventKey {
-		switch ev.Key {
-		case termbox.KeyEnter:
-			if h.squash.State == app.StateMenu || h.squash.State == app.StateGameOver {
-				h.squash.Reset(h.cfg)
-				h.squash.State = app.StatePlaying
-			}
+// PollEvents lê o teclado e entrega os eventos no canal, sem tocar no jogo:
+// o estado só é alterado por HandleEvent, na goroutine do loop principal.
+func PollEvents(events chan<- termbox.Event) {
+	for {
+		events <- termbox.PollEvent()
+	}
+}
 
-		case termbox.KeySpace:
-			if h.squash.State == app.StatePlaying {
-				h.squash.State = app.StatePaused
-			} else if h.squash.State == app.StatePaused {
-				h.squash.State = app.StatePlaying
-			}
+func (h *InputHandler) HandleEvent(ev termbox.Event) error {
+	if ev.Type == termbox.EventError {
+		return ev.Err
+	}
 
-		case termbox.KeyArrowUp:
-			if h.squash.State == app.StatePlaying {
-				newY := h.squash.PaddleY - PaddleSpeed
-				h.squash.SetPaddlePosition(newY)
-			}
+	if ev.Type != termbox.EventKey {
+		return nil
+	}
 
-		case termbox.KeyArrowDown:
-			if h.squash.State == app.StatePlaying {
-				newY := h.squash.PaddleY + PaddleSpeed
-				h.squash.SetPaddlePosition(newY)
-			}
+	switch ev.Key {
+	case termbox.KeyEnter:
+		if h.squash.State == app.StateMenu || h.squash.State == app.StateGameOver {
+			h.squash.Reset(h.cfg)
+			h.squash.State = app.StatePlaying
+		}
 
-		case termbox.KeyEsc:
+	case termbox.KeySpace:
+		switch h.squash.State {
+		case app.StatePlaying:
+			h.squash.State = app.StatePaused
+		case app.StatePaused:
+			h.squash.State = app.StatePlaying
+		}
+
+	case termbox.KeyArrowLeft:
+		h.movePaddle(-PaddleSpeed)
+
+	case termbox.KeyArrowRight:
+		h.movePaddle(PaddleSpeed)
+
+	case termbox.KeyEsc:
+		return ErrQuit
+
+	default:
+		if ev.Ch == 'q' || ev.Ch == 'Q' {
 			return ErrQuit
-
-		default:
-			if ev.Ch == 'q' || ev.Ch == 'Q' {
-				return ErrQuit
-			}
 		}
 	}
 
 	return nil
+}
+
+func (h *InputHandler) movePaddle(delta float64) {
+	if h.squash.State != app.StatePlaying {
+		return
+	}
+
+	h.squash.SetPaddlePosition(h.squash.PaddleX + delta)
 }

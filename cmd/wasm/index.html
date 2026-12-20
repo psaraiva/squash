@@ -6,68 +6,55 @@
         <title>TinyGo Squash</title>
         <script src="wasm_exec.js"></script>
         <script>
-            function initCanvas() {
-                const canvas = document.getElementById('gameCanvas');
-                const errorDiv = document.getElementById('errorMessage');
-                const minWidth = 480;
-                const minHeight = 360;
-                const aspectRatio = 4 / 3; // 800x600 proportion
-
-                const availableWidth = Math.min(window.innerWidth * 0.95, 800);
-                const availableHeight = Math.min(window.innerHeight * 0.95, 600);
-
-                if (availableWidth < minWidth || availableHeight < minHeight) {
-                    canvas.style.display = 'none';
-                    errorDiv.style.display = 'flex';
-                    return;
-                }
-
-                let canvasWidth, canvasHeight;
-                if (availableWidth / availableHeight > aspectRatio) {
-                    canvasHeight = availableHeight;
-                    canvasWidth = canvasHeight * aspectRatio;
-                } else {
-                    canvasWidth = availableWidth;
-                    canvasHeight = canvasWidth / aspectRatio;
-                }
-                
-                canvas.width = Math.floor(canvasWidth);
-                canvas.height = Math.floor(canvasHeight);
-                canvas.style.display = 'block';
-                errorDiv.style.display = 'none';
+            function showFailure(err) {
+                console.error(err);
+                document.getElementById('gameCanvas').style.display = 'none';
+                document.getElementById('failureMessage').style.display = 'flex';
             }
 
-            window.addEventListener('load', () => {
-                initCanvas();
+            async function startGame() {
+                try {
+                    // Read once by the game: resizing the window later changes nothing.
+                    window.squashArea = {
+                        width: Math.floor(window.innerWidth * 0.95),
+                        height: Math.floor(window.innerHeight * 0.95),
+                    };
 
-                const canvas = document.getElementById('gameCanvas');
-                if (canvas.style.display !== 'none') {
                     const go = new Go();
-                    WebAssembly.instantiateStreaming(fetch("squash.wasm"), go.importObject).then((result) => {
-                        go.run(result.instance);
-                    });
+                    const result = await WebAssembly.instantiateStreaming(fetch("squash.wasm"), go.importObject);
+                    await go.run(result.instance);
+                } catch (err) {
+                    showFailure(err);
+                }
+            }
+
+            // A panic during the match does not reach the try/catch above.
+            window.addEventListener('error', (event) => {
+                if (event.error instanceof WebAssembly.RuntimeError) {
+                    showFailure(event.error);
                 }
             });
-
-            window.addEventListener('resize', initCanvas);
+            window.addEventListener('load', startGame);
         </script>
         <style>
             body { 
                 background: #1a1a1a;
                 display: flex;
-                justify-content: center;
-                align-items: center;
-                height: 100vh;
+                min-height: 100vh;
                 margin: 0;
                 color: white;
                 font-family: sans-serif;
             }
             canvas { 
+                display: none;
+                flex-shrink: 0;
+                margin: auto;
                 border: 2px solid #fff;
                 background: #000;
             }
-            #errorMessage {
+            .message {
                 display: none;
+                margin: auto;
                 flex-direction: column;
                 justify-content: center;
                 align-items: center;
@@ -75,13 +62,21 @@
                 padding: 20px;
                 font-size: 24px;
             }
+            .message p + p {
+                font-size: 16px;
+                margin-top: 10px;
+            }
         </style>
     </head>
     <body>
         <canvas id="gameCanvas"></canvas>
-        <div id="errorMessage">
-            <p>=( Unsupported resolution.</p>
-            <p style="font-size: 16px; margin-top: 10px;">Minimum: 480x360</p>
+        <div id="errorMessage" class="message">
+            <p>=( Not enough space for the game.</p>
+            <p>Minimum visible page area: 379x506. Enlarge the window or reduce the browser zoom, then reload the page.</p>
+        </div>
+        <div id="failureMessage" class="message">
+            <p>=( Something went wrong.</p>
+            <p>Reload the page to try again.</p>
         </div>
     </body>
 </html>

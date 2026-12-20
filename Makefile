@@ -17,7 +17,7 @@ TOOL_WASM_EXEC=$(TOOL_TINYGO_ROOT)/targets/$(FILE_WEB_JS)
 
 # Tools developer
 TOOL_GOTEST=go test
-TOOL_MOCKERY=mockery
+TOOL_MOCKERY=GOTOOLCHAIN=$(shell go env GOVERSION) go run github.com/vektra/mockery/v2@v2.53.8
 
 # Docker - WEB
 WEB_DOCKER_IMAGE=squash-game-web
@@ -33,7 +33,7 @@ TERMINAL_DOCKERFILE=./docker/terminal/Dockerfile
 # Args terminal version
 ARGS_TERMINAL =
 
-.PHONY: web-deploy-local web-build web-copy-files web-serve-local-start web-clean terminal-build terminal-run terminal-clean go-mock go-test docker-web-build docker-web-run docker-web-stop docker-web-deploy docker-web-clean docker-terminal-build docker-terminal-run docker-terminal-deploy docker-terminal-stop docker-terminal-clean go-coverage docker-web-compare go-test-status go-test-create-missing
+.PHONY: web-deploy-local web-build web-copy-files web-serve-local-start web-clean terminal-build terminal-run terminal-clean go-mock go-test go-test-wasm go-test-all docker-web-build docker-web-run docker-web-stop docker-web-deploy docker-web-clean docker-terminal-build docker-terminal-run docker-terminal-deploy docker-terminal-stop docker-terminal-clean go-coverage docker-web-compare go-test-status go-test-create-missing
 
 help: ## Display this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -48,7 +48,7 @@ web-copy-files: ## Copy necessary files for build version web
 
 web-build: web-copy-files ## Compile version web
 	@echo "Compiling Squash to Wasm..."
-	tinygo build -tags wasm -o $(DIR_WEB_BIN)/$(FILE_WEB_BIN) -target wasm $(DIR_WEB_CMD)
+	tinygo build -o $(DIR_WEB_BIN)/$(FILE_WEB_BIN) -target wasm $(DIR_WEB_CMD)
 
 web-serve-local-start: ## Start Go server to serve web build
 	@echo "Starting Go server local..."
@@ -129,11 +129,17 @@ go-mock: ## Generate mocks for interfaces
 
 go-test: ## Run unit tests with coverage
 	@echo "Running unit tests with coverage..."
-	$(TOOL_GOTEST) -v -cover ./internal/app/...
+	$(TOOL_GOTEST) -v -cover ./internal/app/... ./pkg/adapters/input/web/...
+
+go-test-wasm: ## Run WASM tests
+	@echo "Running WASM tests..."
+	tinygo test -target wasm ./pkg/adapters/output/web/...
+
+go-test-all: go-test go-test-wasm ## Run all tests
 
 go-coverage: ## Generate coverage report
 	@echo "Generating coverage report..."
-	@go test -v -coverprofile=coverage.out -covermode=atomic ./internal/app/...
+	@go test -v -coverprofile=coverage.out -covermode=atomic ./internal/app/... ./pkg/adapters/input/web/...
 	@echo "Core business logic coverage: coverage.out"
 	@go tool cover -html=coverage.out -o coverage.html
 	@echo "✅ Coverage report generated: coverage.html"

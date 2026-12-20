@@ -1,7 +1,7 @@
 # ============================================
 # Stage 1: Build WASM (TinyGo + LLVM)
 # ============================================
-FROM tinygo/tinygo:0.33.0 AS wasm-builder
+FROM tinygo/tinygo:0.45.0 AS wasm-builder
 
 USER root
 WORKDIR /build
@@ -14,12 +14,12 @@ COPY . .
 RUN mkdir -p bin/web && \
     cp $(tinygo env TINYGOROOT)/targets/wasm_exec.js bin/web/ && \
     cp cmd/wasm/index.html bin/web/ && \
-    tinygo build -tags wasm -o bin/web/squash.wasm -target wasm ./cmd/wasm
+    tinygo build -no-debug -o bin/web/squash.wasm -target wasm ./cmd/wasm
 
 # ============================================
 # Stage 2: Build Server (Go + UPX)
 # ============================================
-FROM golang:1.23-alpine AS server-builder
+FROM golang:1.27-alpine AS server-builder
 
 RUN apk add --no-cache upx
 

@@ -20,12 +20,12 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.27'
 
       - name: Install TinyGo
         run: |
-          wget https://github.com/tinygo-org/tinygo/releases/download/v0.33.0/tinygo_0.33.0_amd64.deb
-          sudo dpkg -i tinygo_0.33.0_amd64.deb
+          wget https://github.com/tinygo-org/tinygo/releases/download/v0.45.0/tinygo_0.45.0_amd64.deb
+          sudo dpkg -i tinygo_0.45.0_amd64.deb
 
       - name: Build Terminal Binary
         run: |
@@ -38,7 +38,7 @@ jobs:
           mkdir -p dist
           cp ./cmd/wasm/index.html dist/
           cp $(tinygo env TINYGOROOT)/targets/wasm_exec.js dist/
-          tinygo build -tags wasm -target wasm -o dist/squash.wasm ./cmd/wasm/
+          tinygo build -no-debug -o dist/squash.wasm -target wasm ./cmd/wasm/main.go
           cd dist && zip ../squash-wasm.zip squash.wasm wasm_exec.js index.html
 
       - name: Create Release

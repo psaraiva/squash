@@ -31,7 +31,7 @@ A classic Squash game developed in **Go** with **clean architecture (Ports & Ada
 
 ## 📋 About the Game
 
-Squash is an arcade game where you control a paddle and must bounce the ball against the wall, preventing it from escaping through the left side. With each successful hit, you earn points and the game becomes progressively more challenging.
+Squash is an arcade game where you control a paddle and must bounce the ball against the wall, preventing it from escaping through the bottom. With each successful hit, you earn points and the game becomes progressively more challenging.
 
 **Project Highlights:**
 - 🎯 **Clean Architecture**: Practical demonstration of Clean Architecture and Hexagonal Architecture (Ports & Adapters)
@@ -41,7 +41,7 @@ Squash is an arcade game where you control a paddle and must bounce the ball aga
 
 ## 🕹️ How to Play
 - Bounce the ball with the paddle
-- Prevent the ball from escaping through the left side
+- Prevent the ball from escaping through the bottom
 - Each hit earns you points (**10 points**)
 - Every **100 points**, you advance to the next level and the ball gets faster
 - You start with **3 lives** initially
@@ -67,9 +67,10 @@ Play directly in the browser without installation!
 
 > **Note**: The game requires a **mouse** or **stylus** (pen) for tablets. Touch controls are not supported.
 
-- **Move paddle**: Move the mouse (or stylus) vertically
+- **Move paddle**: Move the mouse (or stylus) horizontally
 - **Start game**: Left click
 - **Pause**: Right click
+- **Change the game size**: Resize the window and reload the page (the size is set once, on load; minimum visible page area: 379x506)
 - **Restart**: Left click (on Game Over screen)
 
 ## 🎛️ Using URL parameters
@@ -88,10 +89,12 @@ Play directly in the terminal!
 
 #### Controls
 
-- **↑ / ↓**: Move paddle up/down
+- **← / →**: Move paddle left/right
 - **ENTER**: Start/Restart game
 - **SPACE**: Pause/Resume
 - **ESC or Q**: Exit game
+
+> **Note**: The terminal must have at least **62 columns x 40 rows** (checked once, on start).
 
 #### Configuration via Flags - terminal version
 ```bash
@@ -103,7 +106,7 @@ Play directly in the terminal!
 
 ```bash
 # Build and run
-make terminal-deploy
+make terminal-run
 
 # Or execute manually:
 make terminal-build
@@ -120,8 +123,8 @@ make terminal-build
 ### Prerequisites
 
 **Option 1: Local Execution**
-- Go 1.23+
-- TinyGo (to compile to WASM)
+- Go 1.27+
+- TinyGo 0.45+ (to compile to WASM)
 
 **Option 2: Docker Execution**
 - Docker installed
@@ -140,7 +143,7 @@ cd squash
 
 ```bash
 # Build and run in a single command
-make docker-deploy
+make docker-web-deploy
 ```
 
 Access: `http://localhost:8080`
@@ -148,15 +151,16 @@ Access: `http://localhost:8080`
 **Available Docker commands:**
 
 ```bash
-make docker-build    # Build Docker image
-make docker-run      # Run container
-make docker-stop     # Stop and remove container
-make docker-clean    # Remove container and image
+make docker-web-build     # Build Docker image
+make docker-web-run       # Run container
+make docker-web-stop      # Stop and remove container
+make docker-web-clean     # Remove container and image
+make docker-terminal-run  # Build and run the terminal version in a container
 ```
 
 #### 💻 **Option 2: Local Execution**
 
-Requires Go 1.23+ and TinyGo installed.
+Requires Go 1.27+ and TinyGo 0.45+ installed.
 
 ```bash
 # Install dependencies
@@ -166,8 +170,8 @@ go mod download
 make web-deploy-local
 
 # Or run commands separately:
-make web-build        # Compile to WASM
-make web-serve-start  # Start HTTP server
+make web-build              # Compile to WASM
+make web-serve-local-start  # Start HTTP server
 ```
 
 Access: `http://localhost:8080`
@@ -229,7 +233,7 @@ make go-mock
 <summary>🚀 <b>Technology Stack</b> (click to expand)</summary>
 
 ### Core
-- **Go 1.23** - Main programming language
+- **Go 1.27** - Main programming language
 - **TinyGo** - Optimized compiler for WebAssembly
 - **WebAssembly (WASM)** - Technology to run Go code in the browser
 - **JavaScript** - Integration with browser APIs via `syscall/js`
@@ -271,7 +275,9 @@ squash/
 │   ├── app/              # Game engine and business rules
 │   │   ├── config.go     # Configuration and default values
 │   │   ├── engine.go     # Physics and game mechanics
-│   │   └── game.go       # State and game entities
+│   │   ├── game.go       # State and game entities
+│   │   ├── screen.go     # Logical measures and minimum sizes
+│   │   └── viewport.go   # Scale for the available area
 │   │
 │   └── ports/            # Contracts/Interfaces
 │       ├── config.go     # ConfigProvider interface

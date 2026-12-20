@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, develop ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, develop ]
 
 jobs:
   test:
@@ -15,12 +15,27 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.27'
       
       - name: Run tests with coverage
         run: |
-          go test -v -race -coverprofile=coverage.out -covermode=atomic ./internal/app/...
+          go test -v -race -coverprofile=coverage.out -covermode=atomic ./internal/app/... ./pkg/adapters/input/web/...
       
+      - name: Vet and build terminal version
+        run: |
+          go vet -tags terminal ./...
+          go build -tags terminal -o /dev/null ./cmd/terminal
+
+      - name: Install TinyGo
+        run: |
+          wget https://github.com/tinygo-org/tinygo/releases/download/v0.45.0/tinygo_0.45.0_amd64.deb
+          sudo dpkg -i tinygo_0.45.0_amd64.deb
+
+      - name: Test and build WASM
+        run: |
+          make go-test-wasm
+          make web-build
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         with:

@@ -131,40 +131,40 @@ func TestCalcBallSize(t *testing.T) {
 	}
 }
 
-func TestCalcBallStartY(t *testing.T) {
+func TestCalcBallStartX(t *testing.T) {
 	tests := []struct {
 		name         string
-		height       float64
+		width        float64
 		randomSource float64
 		want         float64
 	}{
 		{
 			name:         "Lower boundary (Random 0.0)",
-			height:       600.0,
+			width:        600.0,
 			randomSource: 0.0,
 			want:         90.0, // 15% of 600
 		},
 		{
 			name:         "Upper boundary (Random 1.0)",
-			height:       600.0,
+			width:        600.0,
 			randomSource: 1.0,
 			want:         510.0, // 90 (margin) + 420 (70% of 600)
 		},
 		{
 			name:         "Exact center (Random 0.5)",
-			height:       600.0,
+			width:        600.0,
 			randomSource: 0.5,
 			want:         300.0,
 		},
 		{
-			name:         "Smaller board (Height 100)",
-			height:       100.0,
+			name:         "Smaller board (Width 100)",
+			width:        100.0,
 			randomSource: 0.5,
 			want:         50.0, // Margin 15 + (0.5 * 70) = 50
 		},
 		{
-			name:         "Large board (Height 1000)",
-			height:       1000.0,
+			name:         "Large board (Width 1000)",
+			width:        1000.0,
 			randomSource: 0.25,
 			want:         325.0, // 150 (margin) + (0.25 * 700)
 		},
@@ -172,58 +172,58 @@ func TestCalcBallStartY(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := calcBallStartY(tt.height, tt.randomSource)
+			got := calcBallStartX(tt.width, tt.randomSource)
 			if got != tt.want {
-				t.Errorf("calcBallStartY() = %v, want %v", got, tt.want)
+				t.Errorf("calcBallStartX() = %v, want %v", got, tt.want)
 			}
 		})
 	}
 }
 
-func TestCalcRespawnPaddleY(t *testing.T) {
+func TestCalcRespawnPaddleX(t *testing.T) {
 	tests := []struct {
 		name    string
-		height  float64
-		paddleH float64
+		width   float64
+		paddleW float64
 		want    float64
 	}{
 		{
 			name:    "Standard board - 600x60 paddle",
-			height:  600.0,
-			paddleH: 60.0,
+			width:   600.0,
+			paddleW: 60.0,
 			want:    270.0, // (600 / 2) - (60 / 2)
 		},
 		{
 			name:    "Small board - 100x20 paddle",
-			height:  100.0,
-			paddleH: 20.0,
+			width:   100.0,
+			paddleW: 20.0,
 			want:    40.0,
 		},
 		{
 			name:    "Large board - 1000x80 paddle",
-			height:  1000.0,
-			paddleH: 80.0,
+			width:   1000.0,
+			paddleW: 80.0,
 			want:    460.0,
 		},
 		{
-			name:    "Zero height paddle",
-			height:  600.0,
-			paddleH: 0.0,
+			name:    "Zero width paddle",
+			width:   600.0,
+			paddleW: 0.0,
 			want:    300.0,
 		},
 		{
-			name:    "Paddle equals height",
-			height:  100.0,
-			paddleH: 100.0,
+			name:    "Paddle equals width",
+			width:   100.0,
+			paddleW: 100.0,
 			want:    0.0,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := calcRespawPaddleY(tt.height, tt.paddleH)
+			got := calcRespawnPaddleX(tt.width, tt.paddleW)
 			if got != tt.want {
-				t.Errorf("calcRespawnPaddleY() = %v, want %v", got, tt.want)
+				t.Errorf("calcRespawnPaddleX() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -336,14 +336,14 @@ func TestNewSquash(t *testing.T) {
 			if game.State != StateMenu {
 				t.Errorf("NewSquash() State = %v, want %v", game.State, StateMenu)
 			}
-			if game.PaddleH != 60 {
-				t.Errorf("NewSquash() PaddleH = %v, want 60", game.PaddleH)
+			if game.PaddleH != PaddleHeight {
+				t.Errorf("NewSquash() PaddleH = %v, want %v", game.PaddleH, PaddleHeight)
 			}
-			if game.PaddleW != 10 {
-				t.Errorf("NewSquash() PaddleW = %v, want 10", game.PaddleW)
+			if game.PaddleW != PaddleWidth {
+				t.Errorf("NewSquash() PaddleW = %v, want %v", game.PaddleW, PaddleWidth)
 			}
-			if game.PaddleX != 10 {
-				t.Errorf("NewSquash() PaddleX = %v, want 10", game.PaddleX)
+			if wantY := tt.height - 20; game.PaddleY != wantY {
+				t.Errorf("NewSquash() PaddleY = %v, want %v", game.PaddleY, wantY)
 			}
 			if game.DebugMode != tt.cfg.Debug {
 				t.Errorf("NewSquash() DebugMode = %v, want %v", game.DebugMode, tt.cfg.Debug)
@@ -400,7 +400,7 @@ func TestSquashReset(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			game := &Squash{Width: 800, Height: 600, PaddleH: 60, PaddleW: 10}
+			game := &Squash{Width: 800, Height: 600, PaddleH: PaddleHeight, PaddleW: PaddleWidth}
 			game.Reset(tt.cfg)
 
 			if game.DebugMode != tt.cfg.Debug {
@@ -428,9 +428,9 @@ func TestSquashReset(t *testing.T) {
 			if game.BallSize != expectedBallSize {
 				t.Errorf("Reset() BallSize = %v, want %v", game.BallSize, expectedBallSize)
 			}
-			expectedPaddleY := calcRespawPaddleY(game.Height, game.PaddleH)
-			if game.PaddleY != expectedPaddleY {
-				t.Errorf("Reset() PaddleY = %v, want %v", game.PaddleY, expectedPaddleY)
+			expectedPaddleX := calcRespawnPaddleX(game.Width, game.PaddleW)
+			if game.PaddleX != expectedPaddleX {
+				t.Errorf("Reset() PaddleX = %v, want %v", game.PaddleX, expectedPaddleX)
 			}
 		})
 	}
@@ -485,8 +485,8 @@ func TestSquashRespawnBall(t *testing.T) {
 
 			game.respawnBall()
 
-			if game.BallX != tt.width/2 {
-				t.Errorf("respawnBall() BallX = %v, want %v", game.BallX, tt.width/2)
+			if game.BallY != tt.height/2 {
+				t.Errorf("respawnBall() BallY = %v, want %v", game.BallY, tt.height/2)
 			}
 			if game.BallX != game.BallSpawnX {
 				t.Errorf("respawnBall() BallSpawnX = %v, want %v", game.BallSpawnX, game.BallX)
@@ -496,10 +496,10 @@ func TestSquashRespawnBall(t *testing.T) {
 			}
 
 			// Check ball is within playable area
-			minY := tt.height * 0.15
-			maxY := tt.height * 0.85
-			if game.BallY < minY || game.BallY > maxY {
-				t.Errorf("respawnBall() BallY = %v, out of range [%v, %v]", game.BallY, minY, maxY)
+			minX := tt.width * 0.15
+			maxX := tt.width * 0.85
+			if game.BallX < minX || game.BallX > maxX {
+				t.Errorf("respawnBall() BallX = %v, out of range [%v, %v]", game.BallX, minX, maxX)
 			}
 
 			// Check speed magnitudes are set correctly

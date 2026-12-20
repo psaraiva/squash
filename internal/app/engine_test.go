@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 )
 
@@ -61,77 +62,45 @@ func TestSquashUpdate(t *testing.T) {
 	}
 }
 
+func newTestSquash() *Squash {
+	return NewSquash(800, 600, Config{
+		Fps:            60,
+		DeltaTime:      0.016,
+		InitialLives:   3,
+		SpeedIncrement: 0.5,
+		BallScale:      0.5,
+	})
+}
+
 func TestCalcMovePaddle(t *testing.T) {
 	tests := []struct {
 		name        string
-		axisY       float64
+		axisX       float64
 		state       GameState
-		wantPaddleY float64
+		wantPaddleX float64
 	}{
-		{
-			name:        "Move paddle to center",
-			axisY:       300.0,
-			state:       StatePlaying,
-			wantPaddleY: 270.0, // 300 - (60/2)
-		},
-		{
-			name:        "Move paddle to top boundary",
-			axisY:       0.0,
-			state:       StatePlaying,
-			wantPaddleY: 0.0,
-		},
-		{
-			name:        "Move paddle beyond top - should clamp",
-			axisY:       -50.0,
-			state:       StatePlaying,
-			wantPaddleY: 0.0,
-		},
-		{
-			name:        "Move paddle to bottom boundary",
-			axisY:       600.0,
-			state:       StatePlaying,
-			wantPaddleY: 540.0, // 600 - 60
-		},
-		{
-			name:        "Move paddle beyond bottom - should clamp",
-			axisY:       650.0,
-			state:       StatePlaying,
-			wantPaddleY: 540.0,
-		},
-		{
-			name:        "Move paddle when not playing - should not move",
-			axisY:       300.0,
-			state:       StateMenu,
-			wantPaddleY: 270.0, // Original position (centered)
-		},
+		{"Move paddle", 300, StatePlaying, 270}, // 300 - (60/2)
+		{"Move paddle to left boundary", 0, StatePlaying, 0},
+		{"Move paddle beyond left - should clamp", -50, StatePlaying, 0},
+		{"Move paddle to right boundary", 800, StatePlaying, 740}, // 800 - 60
+		{"Move paddle beyond right - should clamp", 850, StatePlaying, 740},
+		{"Move paddle when in menu - should not move", 100, StateMenu, 370},
+		{"Move paddle when paused - should not move", 100, StatePaused, 370},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := Config{
-				Debug:          false,
-				Fps:            60,
-				DeltaTime:      0.016,
-				InitialLives:   3,
-				InitialLevel:   0,
-				SpeedIncrement: 0.5,
-				BallScale:      0.5,
-			}
-			game := NewSquash(800, 600, cfg)
+			game := newTestSquash()
 			game.State = tt.state
+			wantY := game.PaddleY
 
-			game.CalcMovePaddle(tt.axisY)
+			game.CalcMovePaddle(tt.axisX)
 
-			if tt.state == StatePlaying {
-				if game.PaddleY != tt.wantPaddleY {
-					t.Errorf("CalcMovePaddle() PaddleY = %v, want %v", game.PaddleY, tt.wantPaddleY)
-				}
-			} else {
-				// When not playing, paddle should remain in original position
-				expectedY := calcRespawPaddleY(game.Height, game.PaddleH)
-				if game.PaddleY != expectedY {
-					t.Errorf("CalcMovePaddle() PaddleY changed when not playing = %v, want %v", game.PaddleY, expectedY)
-				}
+			if game.PaddleX != tt.wantPaddleX {
+				t.Errorf("CalcMovePaddle() PaddleX = %v, want %v", game.PaddleX, tt.wantPaddleX)
+			}
+			if game.PaddleY != wantY {
+				t.Errorf("CalcMovePaddle() PaddleY = %v, want %v", game.PaddleY, wantY)
 			}
 		})
 	}
@@ -140,120 +109,47 @@ func TestCalcMovePaddle(t *testing.T) {
 func TestSetPaddlePosition(t *testing.T) {
 	tests := []struct {
 		name        string
-		posY        float64
-		wantPaddleY float64
+		posX        float64
+		wantPaddleX float64
 	}{
-		{
-			name:        "Set paddle to center",
-			posY:        270.0,
-			wantPaddleY: 270.0,
-		},
-		{
-			name:        "Set paddle to top",
-			posY:        0.0,
-			wantPaddleY: 0.0,
-		},
-		{
-			name:        "Set paddle beyond top - should clamp",
-			posY:        -50.0,
-			wantPaddleY: 0.0,
-		},
-		{
-			name:        "Set paddle to bottom",
-			posY:        540.0,
-			wantPaddleY: 540.0,
-		},
-		{
-			name:        "Set paddle beyond bottom - should clamp",
-			posY:        600.0,
-			wantPaddleY: 540.0,
-		},
-		{
-			name:        "Set paddle to arbitrary valid position",
-			posY:        150.0,
-			wantPaddleY: 150.0,
-		},
+		{"Set paddle to arbitrary valid position", 150, 150},
+		{"Set paddle to left", 0, 0},
+		{"Set paddle beyond left - should clamp", -50, 0},
+		{"Set paddle to right", 740, 740},
+		{"Set paddle beyond right - should clamp", 800, 740},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := Config{
-				Debug:          false,
-				Fps:            60,
-				DeltaTime:      0.016,
-				InitialLives:   3,
-				InitialLevel:   0,
-				SpeedIncrement: 0.5,
-				BallScale:      0.5,
-			}
-			game := NewSquash(800, 600, cfg)
+			game := newTestSquash()
 
-			game.SetPaddlePosition(tt.posY)
+			game.SetPaddlePosition(tt.posX)
 
-			if game.PaddleY != tt.wantPaddleY {
-				t.Errorf("SetPaddlePosition() PaddleY = %v, want %v", game.PaddleY, tt.wantPaddleY)
+			if game.PaddleX != tt.wantPaddleX {
+				t.Errorf("SetPaddlePosition() PaddleX = %v, want %v", game.PaddleX, tt.wantPaddleX)
 			}
 		})
 	}
 }
 
-func TestCalcCollisionWithWalls_TopAndBottom(t *testing.T) {
+func TestCalcCollisionWithWalls_Top(t *testing.T) {
 	tests := []struct {
-		name          string
-		ballY         float64
-		ballDY        float64
-		wantBallDY    float64
-		shouldReverse bool
+		name       string
+		ballY      float64
+		ballDY     float64
+		wantBallDY float64
+		wantBallY  float64
 	}{
-		{
-			name:          "Collision at top",
-			ballY:         0.0,
-			ballDY:        -150.0,
-			wantBallDY:    150.0,
-			shouldReverse: true,
-		},
-		{
-			name:          "Collision at bottom",
-			ballY:         585.0, // 600 - 15 (ballSize)
-			ballDY:        150.0,
-			wantBallDY:    -150.0,
-			shouldReverse: true,
-		},
-		{
-			name:          "No collision - middle",
-			ballY:         300.0,
-			ballDY:        150.0,
-			wantBallDY:    150.0,
-			shouldReverse: false,
-		},
-		{
-			name:          "No collision - near top but not touching",
-			ballY:         10.0,
-			ballDY:        150.0,
-			wantBallDY:    150.0,
-			shouldReverse: false,
-		},
-		{
-			name:          "No collision - near bottom but not touching",
-			ballY:         580.0,
-			ballDY:        -150.0,
-			wantBallDY:    -150.0,
-			shouldReverse: false,
-		},
+		{"Collision at top", 0, -150, 150, 0},
+		{"Collision beyond top - should reposition", -6.6, -150, 150, 0},
+		{"No collision - middle", 300, 150, 150, 300},
+		{"No collision - near top but not touching", 10, -150, -150, 10},
+		{"No collision - there is no bottom wall", 590, 150, 150, 590},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := Config{
-				Debug:          false,
-				Fps:            60,
-				DeltaTime:      0.016,
-				InitialLives:   3,
-				InitialLevel:   0,
-				SpeedIncrement: 0.5,
-				BallScale:      0.5,
-			}
-			game := NewSquash(800, 600, cfg)
+			game := newTestSquash()
 			game.BallY = tt.ballY
 			game.BallDY = tt.ballDY
 
@@ -262,7 +158,60 @@ func TestCalcCollisionWithWalls_TopAndBottom(t *testing.T) {
 			if game.BallDY != tt.wantBallDY {
 				t.Errorf("calcCollisionWithWalls() BallDY = %v, want %v", game.BallDY, tt.wantBallDY)
 			}
+			if game.BallY != tt.wantBallY {
+				t.Errorf("calcCollisionWithWalls() BallY = %v, want %v", game.BallY, tt.wantBallY)
+			}
 		})
+	}
+}
+
+func TestCalcCollisionWithWalls_Left(t *testing.T) {
+	tests := []struct {
+		name       string
+		ballX      float64
+		ballDX     float64
+		wantBallDX float64
+		wantBallX  float64
+	}{
+		{"Collision at left wall", 0, -300, 300, 0},
+		{"Collision beyond left wall - should reposition", -5, -300, 300, 0},
+		{"No collision - near left but not touching", 5, -300, -300, 5},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			game := newTestSquash()
+			game.BallX = tt.ballX
+			game.BallDX = tt.ballDX
+
+			game.calcCollisionWithWalls()
+
+			if game.BallDX != tt.wantBallDX {
+				t.Errorf("calcCollisionWithWalls() BallDX = %v, want %v", game.BallDX, tt.wantBallDX)
+			}
+			if game.BallX != tt.wantBallX {
+				t.Errorf("calcCollisionWithWalls() BallX = %v, want %v", game.BallX, tt.wantBallX)
+			}
+		})
+	}
+}
+
+// A bola não pode invadir a faixa de informações nem sair pelas laterais.
+func TestUpdate_BallStaysInsideWalls(t *testing.T) {
+	for _, level := range []int{0, 9, 50} {
+		cfg := NewDefaultConfig()
+		cfg.DeltaTime = 0.033
+		cfg.InitialLevel = level
+		game := NewSquash(FieldWidth, FieldHeight, cfg)
+
+		for range 5000 {
+			game.State = StatePlaying
+			game.Lives = 3
+			game.Update()
+			if game.BallY < 0 || game.BallX < 0 || game.BallX > game.Width-game.BallSize {
+				t.Fatalf("level %d: ball outside the field: [%v, %v]", level, game.BallX, game.BallY)
+			}
+		}
 	}
 }
 
@@ -337,116 +286,51 @@ func TestCalcCollisionWithWalls_Right(t *testing.T) {
 }
 
 func TestCalcCollisionPaddle(t *testing.T) {
+	// Paddle at [270..330, 580..590], ball size 15
 	tests := []struct {
 		name          string
 		ballX         float64
 		ballY         float64
-		ballDX        float64
-		paddleY       float64
 		initialScore  int
-		wantBallDX    float64
-		wantScore     int
 		shouldCollide bool
 	}{
-		{
-			name:          "Direct hit on paddle",
-			ballX:         5.0,
-			ballY:         270.0,
-			ballDX:        -300.0,
-			paddleY:       270.0,
-			initialScore:  0,
-			wantBallDX:    300.0,
-			wantScore:     10,
-			shouldCollide: true,
-		},
-		{
-			name:          "Hit paddle at top edge",
-			ballX:         5.0,
-			ballY:         270.0,
-			ballDX:        -300.0,
-			paddleY:       260.0,
-			initialScore:  50,
-			wantBallDX:    300.0,
-			wantScore:     60,
-			shouldCollide: true,
-		},
-		{
-			name:          "Hit paddle at bottom edge",
-			ballX:         5.0,
-			ballY:         315.0,
-			ballDX:        -300.0,
-			paddleY:       270.0,
-			initialScore:  100,
-			wantBallDX:    300.0,
-			wantScore:     110,
-			shouldCollide: true,
-		},
-		{
-			name:          "Miss paddle - too high",
-			ballX:         5.0,
-			ballY:         200.0,
-			ballDX:        -300.0,
-			paddleY:       270.0,
-			initialScore:  0,
-			wantBallDX:    -300.0,
-			wantScore:     0,
-			shouldCollide: false,
-		},
-		{
-			name:          "Miss paddle - too low",
-			ballX:         5.0,
-			ballY:         350.0,
-			ballDX:        -300.0,
-			paddleY:       270.0,
-			initialScore:  0,
-			wantBallDX:    -300.0,
-			wantScore:     0,
-			shouldCollide: false,
-		},
-		{
-			name:          "Ball not at paddle X position",
-			ballX:         100.0,
-			ballY:         270.0,
-			ballDX:        -300.0,
-			paddleY:       270.0,
-			initialScore:  0,
-			wantBallDX:    -300.0,
-			wantScore:     0,
-			shouldCollide: false,
-		},
+		{"Direct hit on paddle", 290, 570, 0, true},
+		{"Hit paddle at left edge", 255, 570, 50, true},
+		{"Hit paddle at right edge", 330, 570, 100, true},
+		{"Hit paddle at top edge", 290, 565, 0, true},
+		{"Hit paddle at bottom edge", 290, 590, 0, true},
+		{"Miss paddle - too far left", 254, 570, 0, false},
+		{"Miss paddle - too far right", 331, 570, 0, false},
+		{"Miss paddle - above", 290, 564, 0, false},
+		{"Miss paddle - below", 290, 591, 0, false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := Config{
-				Debug:          false,
-				Fps:            60,
-				DeltaTime:      0.016,
-				InitialLives:   3,
-				InitialLevel:   0,
-				SpeedIncrement: 0.5,
-				BallScale:      0.5,
-			}
-			game := NewSquash(800, 600, cfg)
-			game.BallX = tt.ballX
-			game.BallY = tt.ballY
-			game.BallDX = tt.ballDX
-			game.PaddleY = tt.paddleY
+			game := newTestSquash()
+			game.PaddleX = 270
+			game.BallX, game.BallY = tt.ballX, tt.ballY
+			game.BallDX, game.BallDY = 300, 300
 			game.Score = tt.initialScore
+
+			wantDY, wantY, wantScore := 300.0, tt.ballY, tt.initialScore
+			if tt.shouldCollide {
+				wantDY, wantY, wantScore = -300.0, 564.0, tt.initialScore+PointsPerCollision
+			}
 
 			game.calcCollisionPaddle()
 
-			if game.BallDX != tt.wantBallDX {
-				t.Errorf("calcCollisionPaddle() BallDX = %v, want %v", game.BallDX, tt.wantBallDX)
+			if game.BallDY != wantDY {
+				t.Errorf("calcCollisionPaddle() BallDY = %v, want %v", game.BallDY, wantDY)
 			}
-			if game.Score != tt.wantScore {
-				t.Errorf("calcCollisionPaddle() Score = %v, want %v", game.Score, tt.wantScore)
+			if game.BallDX != 300 {
+				t.Errorf("calcCollisionPaddle() BallDX = %v, want 300", game.BallDX)
 			}
-			if tt.shouldCollide {
-				expectedBallX := game.PaddleX + game.PaddleW + 1
-				if game.BallX != expectedBallX {
-					t.Errorf("calcCollisionPaddle() BallX = %v, want %v", game.BallX, expectedBallX)
-				}
+			if game.BallY != wantY {
+				t.Errorf("calcCollisionPaddle() BallY = %v, want %v", game.BallY, wantY)
+			}
+			if game.Score != wantScore {
+				t.Errorf("calcCollisionPaddle() Score = %v, want %v", game.Score, wantScore)
 			}
 		})
 	}
@@ -454,73 +338,33 @@ func TestCalcCollisionPaddle(t *testing.T) {
 
 func TestCalcLostLive(t *testing.T) {
 	tests := []struct {
-		name          string
-		ballX         float64
-		initialLives  int
-		wantLives     int
-		wantState     GameState
-		shouldRespawn bool
+		name         string
+		ballY        float64
+		initialLives int
+		wantLives    int
+		wantState    GameState
+		wantBallY    float64
+		wantLost     bool
 	}{
-		{
-			name:          "Lost live with lives remaining",
-			ballX:         -20.0,
-			initialLives:  3,
-			wantLives:     2,
-			wantState:     StatePlaying,
-			shouldRespawn: true,
-		},
-		{
-			name:          "Lost last live - game over",
-			ballX:         -20.0,
-			initialLives:  1,
-			wantLives:     0,
-			wantState:     StateGameOver,
-			shouldRespawn: false,
-		},
-		{
-			name:          "Lost live with 2 lives remaining",
-			ballX:         -15.0,
-			initialLives:  2,
-			wantLives:     1,
-			wantState:     StatePlaying,
-			shouldRespawn: true,
-		},
-		{
-			name:          "Ball not lost - positive X",
-			ballX:         10.0,
-			initialLives:  3,
-			wantLives:     3,
-			wantState:     StatePlaying,
-			shouldRespawn: false,
-		},
-		{
-			name:          "Ball at edge - not lost",
-			ballX:         0.0,
-			initialLives:  3,
-			wantLives:     3,
-			wantState:     StatePlaying,
-			shouldRespawn: false,
-		},
+		{"Lost live with lives remaining", 620, 3, 2, StatePlaying, 300, true},
+		{"Lost live exactly at the limit", 600, 2, 1, StatePlaying, 300, true},
+		{"Lost last live - game over", 620, 1, 0, StateGameOver, 620, true},
+		{"Ball not lost - still visible", 599, 3, 3, StatePlaying, 599, false},
+		{"Ball not lost - at top", 0, 3, 3, StatePlaying, 0, false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := Config{
-				Debug:          false,
-				Fps:            60,
-				DeltaTime:      0.016,
-				InitialLives:   tt.initialLives,
-				InitialLevel:   0,
-				SpeedIncrement: 0.5,
-				BallScale:      0.5,
-			}
-			game := NewSquash(800, 600, cfg)
+			game := newTestSquash()
 			game.State = StatePlaying
-			game.BallX = tt.ballX
+			game.BallY = tt.ballY
 			game.Lives = tt.initialLives
 
-			oldBallX := game.BallX
-			game.calcLostLive()
+			lost := game.calcLostLive()
+
+			if lost != tt.wantLost {
+				t.Errorf("calcLostLive() = %v, want %v", lost, tt.wantLost)
+			}
 
 			if game.Lives != tt.wantLives {
 				t.Errorf("calcLostLive() Lives = %v, want %v", game.Lives, tt.wantLives)
@@ -528,11 +372,8 @@ func TestCalcLostLive(t *testing.T) {
 			if game.State != tt.wantState {
 				t.Errorf("calcLostLive() State = %v, want %v", game.State, tt.wantState)
 			}
-			if tt.shouldRespawn {
-				// Ball should be respawned (X position changed)
-				if game.BallX == oldBallX {
-					t.Errorf("calcLostLive() ball should have respawned")
-				}
+			if game.BallY != tt.wantBallY {
+				t.Errorf("calcLostLive() BallY = %v, want %v", game.BallY, tt.wantBallY)
 			}
 		})
 	}
@@ -718,6 +559,16 @@ func TestCalcMoveBall(t *testing.T) {
 			wantBallY: 200.0,
 		},
 		{
+			name:      "Move ball with a step shorter than the frame",
+			ballX:     100.0,
+			ballY:     200.0,
+			ballDX:    300.0,
+			ballDY:    -300.0,
+			deltaTime: 0.011,
+			wantBallX: 103.3, // 100 + (300 * 0.011)
+			wantBallY: 196.7, // 200 + (-300 * 0.011)
+		},
+		{
 			name:      "Move ball with different delta time",
 			ballX:     100.0,
 			ballY:     200.0,
@@ -746,7 +597,7 @@ func TestCalcMoveBall(t *testing.T) {
 			game.BallDX = tt.ballDX
 			game.BallDY = tt.ballDY
 
-			game.calcMoveBall()
+			game.calcMoveBall(tt.deltaTime)
 
 			// Use small epsilon for floating point comparison
 			epsilon := 0.01
@@ -757,5 +608,147 @@ func TestCalcMoveBall(t *testing.T) {
 				t.Errorf("calcMoveBall() BallY = %v, want %v", game.BallY, tt.wantBallY)
 			}
 		})
+	}
+}
+
+func TestCalcSteps(t *testing.T) {
+	tests := []struct {
+		name      string
+		ballDX    float64
+		ballDY    float64
+		deltaTime float64
+		want      int
+	}{
+		{"Level 0 at 30 FPS - 6.6 px", 200, 200, 0.033, 1},
+		{"Exactly the limit - 10 px", 250, -250, 0.04, 1},
+		{"Just above the limit - 10.03 px", 304, 0, 0.033, 2},
+		{"Level 9 at 30 FPS - 21.45 px", -650, 650, 0.033, 3},
+		{"Uses the fastest axis", 100, -900, 0.033, 3},
+		{"Level 50 with boost 1.0 at 30 FPS", 10200, 10200, 0.033, 34},
+		{"Stopped ball", 0, 0, 0.033, 1},
+		{"Zero delta time", 200, 200, 0, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := calcSteps(tt.ballDX, tt.ballDY, tt.deltaTime)
+			if got != tt.want {
+				t.Errorf("calcSteps() = %v, want %v", got, tt.want)
+			}
+
+			distance := max(absFloat(tt.ballDX), absFloat(tt.ballDY)) * tt.deltaTime / float64(got)
+			if distance > maxStepDistance+1e-9 {
+				t.Errorf("calcSteps() step of %v px exceeds %v px", distance, maxStepDistance)
+			}
+		})
+	}
+}
+
+func TestUpdate_CallsNextLevelOncePerFrame(t *testing.T) {
+	t.Run("Several levels at once - a single speed up", func(t *testing.T) {
+		game := newTestSquash()
+		game.State = StatePlaying
+		game.BallX, game.BallY = 300, 300
+		game.BallDX, game.BallDY = 1000, 1000 // 5 steps
+		game.Score = 200                      // two levels above LastLevel
+
+		game.Update()
+
+		want := 1000 + BaseSpeedBall*game.SpeedIncrement
+		if game.BallDX != want || game.BallDY != want {
+			t.Errorf("Update() speed = [%v, %v], want [%v, %v]", game.BallDX, game.BallDY, want, want)
+		}
+		if game.LastLevel != 2 {
+			t.Errorf("Update() LastLevel = %v, want 2", game.LastLevel)
+		}
+	})
+
+	t.Run("Level reached during the frame - speed up only in the next frame", func(t *testing.T) {
+		game := newTestSquash()
+		game.State = StatePlaying
+		game.PaddleX = 0
+		game.BallX, game.BallY = 10, 560 // hits the paddle (y = 580) in the 2nd step
+		game.BallDX, game.BallDY = 1000, 1000
+		game.Score = 90
+
+		game.Update()
+
+		if game.Score != 100 {
+			t.Fatalf("Update() Score = %v, want 100", game.Score)
+		}
+		if game.LastLevel != 0 || game.BallDX != 1000 || game.BallDY != -1000 {
+			t.Errorf("Update() level %v and speed [%v, %v], want level 0 and [1000, -1000]", game.LastLevel, game.BallDX, game.BallDY)
+		}
+
+		game.Update()
+
+		if game.LastLevel != 1 || game.BallDX != 1100 || game.BallDY != -1100 {
+			t.Errorf("next Update() level %v and speed [%v, %v], want level 1 and [1100, -1100]", game.LastLevel, game.BallDX, game.BallDY)
+		}
+	})
+}
+
+func TestUpdate_StopsStepsWhenLiveIsLost(t *testing.T) {
+	tests := []struct {
+		name      string
+		lives     int
+		wantLives int
+		wantState GameState
+		wantBallY float64
+	}{
+		// Respawn no meio do campo: a bola não se move no resto do frame.
+		{"Lost live with lives remaining", 3, 2, StatePlaying, 300}, // Height / 2
+		// Sem respawn: a bola para no passo em que saiu do campo.
+		{"Lost last live", 1, 0, StateGameOver, 605}, // 595 + 10
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			game := newTestSquash()
+			game.State = StatePlaying
+			game.Lives = tt.lives
+			game.PaddleX = 0 // longe da bola
+			game.BallX, game.BallY = 700, 595
+			game.BallDX, game.BallDY = 6250, 6250 // 100 px per frame: 10 steps of 10 px
+
+			game.Update()
+
+			if game.Lives != tt.wantLives {
+				t.Errorf("Update() Lives = %v, want %v", game.Lives, tt.wantLives)
+			}
+			if game.State != tt.wantState {
+				t.Errorf("Update() State = %v, want %v", game.State, tt.wantState)
+			}
+			if absFloat(game.BallY-tt.wantBallY) > 1e-9 {
+				t.Errorf("Update() BallY = %v, want %v", game.BallY, tt.wantBallY)
+			}
+		})
+	}
+}
+
+// Com uma raquete da largura do campo, a bola só se perde se a atravessar.
+func TestUpdate_BallDoesNotCrossPaddle(t *testing.T) {
+	for _, fps := range []int{30, 60} {
+		for _, boost := range []float64{0.25, 1.0} {
+			for level := 0; level <= 50; level++ {
+				t.Run(fmt.Sprintf("fps=%d boost=%v level=%d", fps, boost, level), func(t *testing.T) {
+					cfg := NewDefaultConfig()
+					cfg.Fps = fps
+					cfg.DeltaTime = map[int]float64{30: 0.033, 60: 0.016}[fps]
+					cfg.SpeedIncrement = boost
+					cfg.InitialLevel = level
+					game := NewSquash(FieldWidth, FieldHeight, cfg)
+					game.State = StatePlaying
+					game.PaddleX, game.PaddleW = 0, game.Width
+
+					for frame := range 600 {
+						game.Update()
+						if game.Lives != cfg.InitialLives {
+							t.Fatalf("frame %d: ball crossed the paddle", frame)
+						}
+					}
+				})
+			}
+		}
 	}
 }
