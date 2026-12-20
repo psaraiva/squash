@@ -13,7 +13,7 @@ TOOL_WASM_EXEC=$(TOOL_TINYGO_ROOT)/targets/$(FILE_WEB_JS)
 
 # Tools developer
 TOOL_GOTEST=go test
-TOOL_MOCKERY=mockery
+TOOL_MOCKERY=GOTOOLCHAIN=$(shell go env GOVERSION) go run github.com/vektra/mockery/v2@v2.53.8
 
 # Docker
 DOCKER_IMAGE=squash-game
