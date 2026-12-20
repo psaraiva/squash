@@ -24,6 +24,11 @@ func (_m *Renderer) DrawDebugText(text string, x float64, y float64) {
 	_m.Called(text, x, y)
 }
 
+// DrawLine provides a mock function with given fields: x, y, length, thickness
+func (_m *Renderer) DrawLine(x float64, y float64, length float64, thickness float64) {
+	_m.Called(x, y, length, thickness)
+}
+
 // DrawPaddle provides a mock function with given fields: x, y, w, h
 func (_m *Renderer) DrawPaddle(x float64, y float64, w float64, h float64) {
 	_m.Called(x, y, w, h)

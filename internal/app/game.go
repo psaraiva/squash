@@ -8,6 +8,8 @@ const (
 	BaseSpeedBall      float64 = 200.0
 	PointsPerLevel     int     = 100
 	PointsPerCollision int     = 10
+
+	paddleBottomMargin float64 = 10.0
 )
 
 type GameState int
@@ -46,11 +48,11 @@ func NewSquash(w, h float64, cfg Config) *Squash {
 	p := &Squash{
 		Width:   w,
 		Height:  h,
-		PaddleH: 60,
-		PaddleW: 10,
+		PaddleH: PaddleHeight,
+		PaddleW: PaddleWidth,
 	}
 
-	p.PaddleX = 10
+	p.PaddleY = p.Height - p.PaddleH - paddleBottomMargin
 
 	p.Reset(cfg)
 	p.State = StateMenu
@@ -60,7 +62,7 @@ func NewSquash(w, h float64, cfg Config) *Squash {
 func (p *Squash) Reset(cfg Config) {
 	p.loadConfigDefaul(cfg)
 	p.BallSize = calcBallSize(cfg.BallScale)
-	p.PaddleY = calcRespawPaddleY(p.Height, p.PaddleH)
+	p.PaddleX = calcRespawnPaddleX(p.Width, p.PaddleW)
 	p.respawnBall()
 }
 
@@ -75,8 +77,8 @@ func (p *Squash) loadConfigDefaul(cfg Config) {
 }
 
 func (p *Squash) respawnBall() {
-	p.BallX = p.Width / 2
-	p.BallY = calcBallStartY(p.Height, rand.Float64())
+	p.BallX = calcBallStartX(p.Width, rand.Float64())
+	p.BallY = p.Height / 2
 
 	p.BallSpawnX = p.BallX
 	p.BallSpawnY = p.BallY
@@ -101,22 +103,21 @@ func calcSpeedFactor(level int, increment float64) float64 {
 }
 
 func calcBallSize(scale float64) float64 {
-	baseSize := 10.0
 	if scale < 0 || scale > 1.0 {
-		return baseSize
+		return BallBaseSize
 	}
 
-	return baseSize * (1.0 + scale)
+	return BallBaseSize * (1.0 + scale)
 }
 
-func calcBallStartY(height float64, randomSource float64) float64 {
-	margin := height * 0.15
-	playable := height * 0.70
+func calcBallStartX(width float64, randomSource float64) float64 {
+	margin := width * 0.15
+	playable := width * 0.70
 	return margin + (randomSource * playable)
 }
 
-func calcRespawPaddleY(height, paddleH float64) float64 {
-	return (height / 2) - (paddleH / 2)
+func calcRespawnPaddleX(width, paddleW float64) float64 {
+	return (width / 2) - (paddleW / 2)
 }
 
 func calcRandomDirectionStartBall(ballDX, ballDY float64) (float64, float64) {

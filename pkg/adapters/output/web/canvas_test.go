@@ -6,6 +6,7 @@ import (
 	"syscall/js"
 	"testing"
 
+	"github.com/psaraiva/squash/internal/app"
 	"github.com/psaraiva/squash/internal/ports"
 )
 
@@ -78,7 +79,12 @@ func (m *mockJSContext) Call(method string, args ...interface{}) JSContext {
 		m.t.Errorf("Unexpected Call: Call(%v, %v)", method, args)
 		return m
 	}
+	expected := m.callCalls[0]
 	m.callCalls = m.callCalls[1:]
+
+	if got := append([]interface{}{method}, args...); !equalArgs(got, expected.args) {
+		m.t.Errorf("Call() args = %v, want %v", got, expected.args)
+	}
 
 	if m.returnContext != nil {
 		return m.returnContext
@@ -86,12 +92,29 @@ func (m *mockJSContext) Call(method string, args ...interface{}) JSContext {
 	return m
 }
 
+func equalArgs(got, want []interface{}) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for i := range got {
+		if got[i] != want[i] {
+			return false
+		}
+	}
+	return true
+}
+
 func (m *mockJSContext) Get(key string) JSContext {
 	if len(m.getCalls) == 0 {
 		m.t.Errorf("Unexpected Get call: Get(%v)", key)
 		return m
 	}
+	expected := m.getCalls[0]
 	m.getCalls = m.getCalls[1:]
+
+	if expected.args[0] != key {
+		m.t.Errorf("Get() key = %v, want %v", key, expected.args[0])
+	}
 
 	if m.returnContext != nil {
 		return m.returnContext
@@ -116,86 +139,72 @@ func (m *mockJSContext) verify() {
 }
 
 func TestNewCanvas(t *testing.T) {
-	tests := []struct {
-		name   string
-		width  float64
-		height float64
-	}{
-		{
-			name:   "Standard canvas size",
-			width:  800.0,
-			height: 600.0,
-		},
-		{
-			name:   "Large canvas size",
-			width:  1920.0,
-			height: 1080.0,
-		},
-		{
-			name:   "Small canvas size",
-			width:  640.0,
-			height: 480.0,
-		},
+	ctx := js.Global().Get("Object").New()
+	ctx.Set("id", "fake-context")
+
+	var gotContextType string
+	getContext := js.FuncOf(func(this js.Value, args []js.Value) any {
+		gotContextType = args[0].String()
+		return ctx
+	})
+	defer getContext.Release()
+
+	element := js.Global().Get("Object").New()
+	element.Set("getContext", getContext)
+	viewport := app.Viewport{Scale: 0.855, Width: 513, Height: 684}
+
+	canvas := NewCanvas(element, viewport)
+
+	if gotContextType != "2d" {
+		t.Errorf("NewCanvas() context type = %q, want %q", gotContextType, "2d")
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			mockCanvas := js.ValueOf(map[string]interface{}{
-				"width":  tt.width,
-				"height": tt.height,
-			})
-
-			canvas := &Canvas{
-				ctx: NewJSContext(mockCanvas),
-				w:   tt.width,
-				h:   tt.height,
-			}
-
-			if canvas.w != tt.width {
-				t.Errorf("NewCanvas() width = %v, want %v", canvas.w, tt.width)
-			}
-			if canvas.h != tt.height {
-				t.Errorf("NewCanvas() height = %v, want %v", canvas.h, tt.height)
-			}
-		})
+	if canvas.viewport != viewport {
+		t.Errorf("NewCanvas() viewport = %v, want %v", canvas.viewport, viewport)
+	}
+	real, ok := canvas.ctx.(*RealJSContext)
+	if !ok || !real.value.Equal(ctx) {
+		t.Errorf("NewCanvas() does not use the context returned by the element")
 	}
 }
 
 func TestCanvasClear(t *testing.T) {
 	tests := []struct {
-		name   string
-		width  float64
-		height float64
+		name     string
+		viewport app.Viewport
+		wantW    float64
+		wantH    float64
 	}{
-		{
-			name:   "Clear standard canvas",
-			width:  800.0,
-			height: 600.0,
-		},
-		{
-			name:   "Clear large canvas",
-			width:  1920.0,
-			height: 1080.0,
-		},
+		{"Original size", app.Viewport{Scale: 1, Width: 600, Height: 800}, 600, 800},
+		{"Half size", app.Viewport{Scale: 0.5, Width: 300, Height: 400}, 600, 800},
+		{"Rounded up height", app.Viewport{Scale: 2, Width: 1200, Height: 1601}, 600, 800.5},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mockCtx := newMockJSContext(t)
+			mockCtx.expectCall("setTransform", tt.viewport.Scale, 0, 0, tt.viewport.Scale, 0, 0)
 			mockCtx.expectSet("fillStyle", "black")
-			mockCtx.expectCall("fillRect")
+			mockCtx.expectCall("fillRect", 0, 0, tt.wantW, tt.wantH)
 
-			canvas := &Canvas{
-				ctx: mockCtx,
-				w:   tt.width,
-				h:   tt.height,
-			}
+			canvas := &Canvas{ctx: mockCtx, viewport: tt.viewport}
 
 			canvas.Clear()
 
 			mockCtx.verify()
 		})
 	}
+}
+
+func TestCanvasDrawLine(t *testing.T) {
+	mockCtx := newMockJSContext(t)
+	mockCtx.expectSet("fillStyle", "white")
+	mockCtx.expectCall("fillRect", 0.0, 48.0, 600.0, 2.0)
+
+	canvas := &Canvas{ctx: mockCtx}
+
+	canvas.DrawLine(0, 48, 600, 2)
+
+	mockCtx.verify()
 }
 
 func TestCanvasDrawBall(t *testing.T) {
@@ -229,12 +238,10 @@ func TestCanvasDrawBall(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockCtx := newMockJSContext(t)
 			mockCtx.expectSet("fillStyle", "white")
-			mockCtx.expectCall("fillRect")
+			mockCtx.expectCall("fillRect", tt.x, tt.y, tt.size, tt.size)
 
 			canvas := &Canvas{
 				ctx: mockCtx,
-				w:   800.0,
-				h:   600.0,
 			}
 
 			canvas.DrawBall(tt.x, tt.y, tt.size)
@@ -279,12 +286,10 @@ func TestCanvasDrawPaddle(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockCtx := newMockJSContext(t)
 			mockCtx.expectSet("fillStyle", "white")
-			mockCtx.expectCall("fillRect")
+			mockCtx.expectCall("fillRect", tt.x, tt.y, tt.w, tt.h)
 
 			canvas := &Canvas{
 				ctx: mockCtx,
-				w:   800.0,
-				h:   600.0,
 			}
 
 			canvas.DrawPaddle(tt.x, tt.y, tt.w, tt.h)
@@ -332,12 +337,10 @@ func TestCanvasDrawText(t *testing.T) {
 			mockCtx := newMockJSContext(t)
 			mockCtx.expectSet("fillStyle", "white")
 			mockCtx.expectSet("font", "20px Arial")
-			mockCtx.expectCall("fillText")
+			mockCtx.expectCall("fillText", tt.text, tt.x, tt.y)
 
 			canvas := &Canvas{
 				ctx: mockCtx,
-				w:   800.0,
-				h:   600.0,
 			}
 
 			canvas.DrawText(tt.text, tt.x, tt.y)
@@ -379,12 +382,10 @@ func TestCanvasDrawDebugText(t *testing.T) {
 			mockCtx := newMockJSContext(t)
 			mockCtx.expectSet("font", "12px monospace")
 			mockCtx.expectSet("fillStyle", "#FFFF00")
-			mockCtx.expectCall("fillText")
+			mockCtx.expectCall("fillText", tt.text, tt.x, tt.y)
 
 			canvas := &Canvas{
 				ctx: mockCtx,
-				w:   800.0,
-				h:   600.0,
 			}
 
 			canvas.DrawDebugText(tt.text, tt.x, tt.y)
@@ -424,13 +425,11 @@ func TestCanvasMeasureText(t *testing.T) {
 			mockMetrics.withFloatReturn(tt.expectedWidth)
 
 			mockCtx := newMockJSContext(t)
-			mockCtx.expectCall("measureText")
+			mockCtx.expectCall("measureText", tt.text)
 			mockCtx.withReturnContext(mockMetrics)
 
 			canvas := &Canvas{
 				ctx: mockCtx,
-				w:   800.0,
-				h:   600.0,
 			}
 
 			width := canvas.MeasureText(tt.text)

@@ -58,6 +58,7 @@ func TestPaintGameStateMenu(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockRenderer := mocks.NewRenderer(t)
 			mockRenderer.On("Clear").Return()
+			mockRenderer.On("DrawLine", 0.0, 48.0, tt.width, 2.0).Return()
 			mockRenderer.On("DrawText", mock.Anything, mock.Anything, mock.Anything).Return()
 			mockRenderer.On("MeasureText", mock.Anything).Return(tt.textWidth)
 
@@ -77,6 +78,7 @@ func TestPaintGameStateMenu(t *testing.T) {
 			PaintGame(mockRenderer, g)
 
 			mockRenderer.AssertCalled(t, "Clear")
+			mockRenderer.AssertCalled(t, "DrawLine", 0.0, 48.0, tt.width, 2.0)
 			if tt.expectMeasureText {
 				mockRenderer.AssertCalled(t, "MeasureText", mock.Anything)
 			}
@@ -127,6 +129,7 @@ func TestPaintGameStatePlaying(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockRenderer := mocks.NewRenderer(t)
 			mockRenderer.On("Clear").Return()
+			mockRenderer.On("DrawLine", 0.0, 48.0, tt.width, 2.0).Return()
 			mockRenderer.On("DrawText", mock.Anything, mock.Anything, mock.Anything).Return()
 			mockRenderer.On("DrawBall", mock.Anything, mock.Anything, mock.Anything).Return()
 			mockRenderer.On("DrawPaddle", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
@@ -150,6 +153,7 @@ func TestPaintGameStatePlaying(t *testing.T) {
 			PaintGame(mockRenderer, g)
 
 			mockRenderer.AssertCalled(t, "Clear")
+			mockRenderer.AssertCalled(t, "DrawLine", 0.0, 48.0, tt.width, 2.0)
 			if tt.expectBall {
 				mockRenderer.AssertCalled(t, "DrawBall", mock.Anything, mock.Anything, mock.Anything)
 			}
@@ -206,6 +210,7 @@ func TestPaintGameStatePaused(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockRenderer := mocks.NewRenderer(t)
 			mockRenderer.On("Clear").Return()
+			mockRenderer.On("DrawLine", 0.0, 48.0, tt.width, 2.0).Return()
 			mockRenderer.On("DrawText", mock.Anything, mock.Anything, mock.Anything).Return()
 			mockRenderer.On("MeasureText", mock.Anything).Return(tt.textWidth)
 
@@ -224,6 +229,7 @@ func TestPaintGameStatePaused(t *testing.T) {
 			PaintGame(mockRenderer, g)
 
 			mockRenderer.AssertCalled(t, "Clear")
+			mockRenderer.AssertCalled(t, "DrawLine", 0.0, 48.0, tt.width, 2.0)
 			if tt.expectMeasureText {
 				mockRenderer.AssertCalled(t, "MeasureText", mock.Anything)
 			}
@@ -277,6 +283,7 @@ func TestPaintGameStateGameOver(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockRenderer := mocks.NewRenderer(t)
 			mockRenderer.On("Clear").Return()
+			mockRenderer.On("DrawLine", 0.0, 48.0, tt.width, 2.0).Return()
 			mockRenderer.On("DrawText", mock.Anything, mock.Anything, mock.Anything).Return()
 			mockRenderer.On("MeasureText", mock.Anything).Return(tt.textWidth)
 
@@ -296,6 +303,7 @@ func TestPaintGameStateGameOver(t *testing.T) {
 			PaintGame(mockRenderer, g)
 
 			mockRenderer.AssertCalled(t, "Clear")
+			mockRenderer.AssertCalled(t, "DrawLine", 0.0, 48.0, tt.width, 2.0)
 			if tt.expectMeasureText {
 				mockRenderer.AssertCalled(t, "MeasureText", mock.Anything)
 			}
@@ -349,8 +357,8 @@ func TestDrawGameElements(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mockRenderer := mocks.NewRenderer(t)
-			mockRenderer.On("DrawBall", tt.ballX, tt.ballY, tt.ballSize).Return()
-			mockRenderer.On("DrawPaddle", tt.paddleX, tt.paddleY, tt.paddleW, tt.paddleH).Return()
+			mockRenderer.On("DrawBall", tt.ballX, app.HUDHeight+tt.ballY, tt.ballSize).Return()
+			mockRenderer.On("DrawPaddle", tt.paddleX, app.HUDHeight+tt.paddleY, tt.paddleW, tt.paddleH).Return()
 
 			cfg := app.Config{
 				Debug:          false,
@@ -372,8 +380,8 @@ func TestDrawGameElements(t *testing.T) {
 
 			drawGameElements(mockRenderer, g)
 
-			mockRenderer.AssertCalled(t, "DrawBall", tt.ballX, tt.ballY, tt.ballSize)
-			mockRenderer.AssertCalled(t, "DrawPaddle", tt.paddleX, tt.paddleY, tt.paddleW, tt.paddleH)
+			mockRenderer.AssertCalled(t, "DrawBall", tt.ballX, app.HUDHeight+tt.ballY, tt.ballSize)
+			mockRenderer.AssertCalled(t, "DrawPaddle", tt.paddleX, app.HUDHeight+tt.paddleY, tt.paddleW, tt.paddleH)
 		})
 	}
 }
@@ -499,6 +507,7 @@ func TestPaintGameTextPositioning(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockRenderer := mocks.NewRenderer(t)
 			mockRenderer.On("Clear").Return()
+			mockRenderer.On("DrawLine", 0.0, 48.0, tt.width, 2.0).Return()
 			mockRenderer.On("DrawText", mock.Anything, mock.Anything, mock.Anything).Return()
 			mockRenderer.On("MeasureText", mock.Anything).Return(tt.textWidth)
 
@@ -517,6 +526,7 @@ func TestPaintGameTextPositioning(t *testing.T) {
 			PaintGame(mockRenderer, g)
 
 			mockRenderer.AssertCalled(t, "Clear")
+			mockRenderer.AssertCalled(t, "DrawLine", 0.0, 48.0, tt.width, 2.0)
 		})
 	}
 }
@@ -781,7 +791,7 @@ func TestDrawTextCenter(t *testing.T) {
 			mockRenderer := mocks.NewRenderer(t)
 			for i := range tt.text {
 				mockRenderer.On("MeasureText", tt.text[i]).Return(tt.textWidth)
-				mockRenderer.On("DrawText", tt.text[i], (tt.width-tt.textWidth)/2, tt.height/2+float64(i*20)).Return()
+				mockRenderer.On("DrawText", tt.text[i], (tt.width-tt.textWidth)/2, app.HUDHeight+tt.height/2+float64(i)*app.TextSize).Return()
 			}
 
 			cfg := app.Config{
@@ -799,7 +809,7 @@ func TestDrawTextCenter(t *testing.T) {
 
 			for i := range tt.text {
 				mockRenderer.AssertCalled(t, "MeasureText", tt.text[i])
-				mockRenderer.AssertCalled(t, "DrawText", tt.text[i], (tt.width-tt.textWidth)/2, tt.height/2+float64(i*20))
+				mockRenderer.AssertCalled(t, "DrawText", tt.text[i], (tt.width-tt.textWidth)/2, app.HUDHeight+tt.height/2+float64(i)*app.TextSize)
 			}
 		})
 	}
@@ -831,8 +841,8 @@ func TestDrawGameElementsCall(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mockRenderer := mocks.NewRenderer(t)
-			mockRenderer.On("DrawBall", tt.ballX, tt.ballY, tt.ballS).Return()
-			mockRenderer.On("DrawPaddle", tt.paddleX, tt.paddleY, tt.paddleW, tt.paddleH).Return()
+			mockRenderer.On("DrawBall", tt.ballX, app.HUDHeight+tt.ballY, tt.ballS).Return()
+			mockRenderer.On("DrawPaddle", tt.paddleX, app.HUDHeight+tt.paddleY, tt.paddleW, tt.paddleH).Return()
 
 			cfg := app.Config{
 				Debug:          false,
@@ -854,8 +864,8 @@ func TestDrawGameElementsCall(t *testing.T) {
 
 			drawGameElements(mockRenderer, g)
 
-			mockRenderer.AssertCalled(t, "DrawBall", tt.ballX, tt.ballY, tt.ballS)
-			mockRenderer.AssertCalled(t, "DrawPaddle", tt.paddleX, tt.paddleY, tt.paddleW, tt.paddleH)
+			mockRenderer.AssertCalled(t, "DrawBall", tt.ballX, app.HUDHeight+tt.ballY, tt.ballS)
+			mockRenderer.AssertCalled(t, "DrawPaddle", tt.paddleX, app.HUDHeight+tt.paddleY, tt.paddleW, tt.paddleH)
 		})
 	}
 }
