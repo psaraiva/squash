@@ -29,7 +29,7 @@ Um jogo clássico de Squash desenvolvido em **Go** (TinyGO) e compilado para **W
 
 ## 📋 Sobre o Jogo
 
-Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bola contra a parede, evitando que ela escape pela lateral esquerda. A cada rebatida bem-sucedida, você ganha pontos e o jogo fica progressivamente mais desafiador.
+Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bola contra a parede, evitando que ela escape por baixo. A cada rebatida bem-sucedida, você ganha pontos e o jogo fica progressivamente mais desafiador.
 
 ### 🎬 Preview do Jogo
 
@@ -39,7 +39,7 @@ Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bol
 
 ### Objetivo
 - Rebater a bola com a raquete
-- Evitar que a bola escape pela lateral esquerda
+- Evitar que a bola escape por baixo
 - A cada rebatida, você ganha uma pontuação (**10 pontos**)
 - A cada **100 pontos**, você avança de nível e a bola fica mais rápida
 - Você tem **3 vidas** inicialmente (padrão)
@@ -48,9 +48,10 @@ Squash é um jogo arcade onde você controla uma raquete e precisa rebater a bol
 
 > **Nota**: O jogo requer **mouse** ou **caneta** (stylus) para tablets. Controles touch não são suportados.
 
-- **Mover raquete**: Movimente o mouse (ou caneta) verticalmente
+- **Mover raquete**: Movimente o mouse (ou caneta) horizontalmente
 - **Iniciar jogo**: Clique esquerdo
 - **Pausar**: Clique direito
+- **Mudar o tamanho do jogo**: Redimensione a janela e recarregue a página (o tamanho é definido uma única vez, ao carregar; área visível mínima da página: 379x506)
 - **Reiniciar**: Clique esquerdo (na tela de Game Over)
 
 ## 🎛️ Configurações via URL
@@ -224,7 +225,9 @@ squash/
 │   ├── app/              # Motor do jogo e regras de negócio
 │   │   ├── config.go     # Configurações e valores padrão
 │   │   ├── engine.go     # Física e mecânicas do jogo
-│   │   └── game.go       # Estado e entidades do jogo
+│   │   ├── game.go       # Estado e entidades do jogo
+│   │   ├── screen.go     # Medidas lógicas e tamanhos mínimos
+│   │   └── viewport.go   # Escala para a área disponível
 │   │
 │   └── ports/            # Contratos/Interfaces
 │       ├── config.go     # Interface ConfigProvider

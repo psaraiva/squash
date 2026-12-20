@@ -29,7 +29,7 @@ A classic Squash game developed in **Go** (TinyGO) and compiled to **WebAssembly
 
 ## 📋 About the Game
 
-Squash is an arcade game where you control a paddle and must bounce the ball against the wall, preventing it from escaping through the left side. With each successful hit, you earn points and the game becomes progressively more challenging.
+Squash is an arcade game where you control a paddle and must bounce the ball against the wall, preventing it from escaping through the bottom. With each successful hit, you earn points and the game becomes progressively more challenging.
 
 ### 🎬 Game Preview
 
@@ -39,7 +39,7 @@ Squash is an arcade game where you control a paddle and must bounce the ball aga
 
 ### Objective
 - Bounce the ball with the paddle
-- Prevent the ball from escaping through the left side
+- Prevent the ball from escaping through the bottom
 - Each hit earns you points (**10 points**)
 - Every **100 points**, you advance to the next level and the ball gets faster
 - You start with **3 lives** (default)
@@ -48,9 +48,10 @@ Squash is an arcade game where you control a paddle and must bounce the ball aga
 
 > **Note**: The game requires a **mouse** or **stylus** (pen) for tablets. Touch controls are not supported.
 
-- **Move paddle**: Move the mouse (or stylus) vertically
+- **Move paddle**: Move the mouse (or stylus) horizontally
 - **Start game**: Left click
 - **Pause**: Right click
+- **Change the game size**: Resize the window and reload the page (the size is set once, on load; minimum visible page area: 379x506)
 - **Restart**: Left click (on Game Over screen)
 
 ## 🎛️ URL Configuration
@@ -226,7 +227,9 @@ squash/
 │   ├── app/              # Game engine and business rules
 │   │   ├── config.go     # Configuration and default values
 │   │   ├── engine.go     # Physics and game mechanics
-│   │   └── game.go       # State and game entities
+│   │   ├── game.go       # State and game entities
+│   │   ├── screen.go     # Logical measures and minimum sizes
+│   │   └── viewport.go   # Scale for the available area
 │   │
 │   └── ports/            # Contracts/Interfaces
 │       ├── config.go     # ConfigProvider interface

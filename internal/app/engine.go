@@ -1,75 +1,96 @@
 package app
 
+import "math"
+
+// Maior distância percorrida pela bola em cada passo do Update. A colisão
+// com a raquete cobre a altura da raquete somada à da bola (20 px): com
+// passos de até 10 px, a bola não a atravessa.
+const maxStepDistance = 10.0
+
 func (p *Squash) Update() {
 	if p.State != StatePlaying {
 		return
 	}
 
 	p.calcNextLevel()
-	p.calcMoveBall()
-	p.calcCollisionWithWalls()
-	p.calcCollisionPaddle()
-	p.calcLostLive()
+
+	steps := calcSteps(p.BallDX, p.BallDY, p.DeltaTime)
+	stepTime := p.DeltaTime / float64(steps)
+	for range steps {
+		p.calcMoveBall(stepTime)
+		p.calcCollisionWithWalls()
+		p.calcCollisionPaddle()
+		if p.calcLostLive() {
+			return
+		}
+	}
 }
 
-func (p *Squash) CalcMovePaddle(axisY float64) {
+// calcSteps divide o frame para que a bola não ande mais que
+// maxStepDistance em nenhum eixo por passo.
+func calcSteps(ballDX, ballDY, deltaTime float64) int {
+	distance := max(math.Abs(ballDX), math.Abs(ballDY)) * deltaTime
+	return max(1, int(math.Ceil(distance/maxStepDistance)))
+}
+
+func (p *Squash) CalcMovePaddle(axisX float64) {
 	if p.State != StatePlaying {
 		return
 	}
 
-	newY := axisY - (p.PaddleH / 2)
-	if newY < 0 {
-		p.PaddleY = 0
-	} else if newY > p.Height-p.PaddleH {
-		p.PaddleY = p.Height - p.PaddleH
-	} else {
-		p.PaddleY = newY
-	}
+	p.SetPaddlePosition(axisX - (p.PaddleW / 2))
 }
 
-func (p *Squash) SetPaddlePosition(y float64) {
-	if y < 0 {
-		p.PaddleY = 0
-	} else if y > p.Height-p.PaddleH {
-		p.PaddleY = p.Height - p.PaddleH
+func (p *Squash) SetPaddlePosition(x float64) {
+	if x < 0 {
+		p.PaddleX = 0
+	} else if x > p.Width-p.PaddleW {
+		p.PaddleX = p.Width - p.PaddleW
 	} else {
-		p.PaddleY = y
+		p.PaddleX = x
 	}
 }
 
 func (p *Squash) calcCollisionWithWalls() {
-	// Top and Bottom walls
-	if p.BallY <= 0 || p.BallY >= p.Height-p.BallSize {
-		p.BallDY = -p.BallDY
-	}
-
-	// Right wall
-	if p.BallX >= p.Width-p.BallSize {
+	// Left and Right walls
+	if p.BallX <= 0 {
+		p.BallDX = -p.BallDX
+		p.BallX = 0
+	} else if p.BallX >= p.Width-p.BallSize {
 		p.BallDX = -p.BallDX
 		p.BallX = p.Width - p.BallSize - 1
+	}
+
+	// Top wall
+	if p.BallY <= 0 {
+		p.BallDY = -p.BallDY
+		p.BallY = 0
 	}
 }
 
 func (p *Squash) calcCollisionPaddle() {
-	impactZone := p.PaddleX + p.PaddleW
-	if p.BallX+p.BallSize >= p.PaddleX && p.BallX <= impactZone {
-		if p.BallY+p.BallSize >= p.PaddleY && p.BallY <= p.PaddleY+p.PaddleH {
-			p.BallDX = -p.BallDX
-			p.BallX = impactZone + 1
+	if p.BallY+p.BallSize >= p.PaddleY && p.BallY <= p.PaddleY+p.PaddleH {
+		if p.BallX+p.BallSize >= p.PaddleX && p.BallX <= p.PaddleX+p.PaddleW {
+			p.BallDY = -p.BallDY
+			p.BallY = p.PaddleY - p.BallSize - 1
 			p.Score += PointsPerCollision
 		}
 	}
 }
 
-func (p *Squash) calcLostLive() {
-	if p.BallX+p.BallSize <= 0 {
-		p.Lives--
-		if p.Lives <= 0 {
-			p.State = StateGameOver
-		} else {
-			p.respawnBall()
-		}
+// calcLostLive informa se uma vida foi perdida.
+func (p *Squash) calcLostLive() bool {
+	if p.BallY < p.Height {
+		return false
 	}
+
+	p.Lives--
+	if p.Lives <= 0 {
+		p.State = StateGameOver
+	} else {
+		p.respawnBall()
+	}
+	return true
 }
 
 func (p *Squash) calcNextLevel() {
@@ -93,7 +114,7 @@ func (p *Squash) calcNextLevel() {
 	}
 }
 
-func (p *Squash) calcMoveBall() {
-	p.BallX += p.BallDX * p.DeltaTime
-	p.BallY += p.BallDY * p.DeltaTime
+func (p *Squash) calcMoveBall(stepTime float64) {
+	p.BallX += p.BallDX * stepTime
+	p.BallY += p.BallDY * stepTime
 }

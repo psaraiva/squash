@@ -1,3 +1,5 @@
+//go:build js && wasm
+
 package wasm
 
 import (
@@ -6,7 +8,9 @@ import (
 	"github.com/psaraiva/squash/internal/app"
 )
 
-func SetupMouseHandlers(squash *app.Squash, canvas js.Value, cfg app.Config) {
+func SetupMouseHandlers(squash *app.Squash, canvas js.Value, cfg app.Config, viewport app.Viewport) {
+	doc := js.Global().Get("document")
+
 	// Reset/Start
 	canvas.Call("addEventListener", "mousedown", js.FuncOf(func(this js.Value, args []js.Value) any {
 		button := args[0].Get("button").Int()
@@ -21,26 +25,31 @@ func SetupMouseHandlers(squash *app.Squash, canvas js.Value, cfg app.Config) {
 		return nil
 	}))
 
-	// Pause/Resume
-	canvas.Call("addEventListener", "contextmenu", js.FuncOf(func(this js.Value, args []js.Value) any {
-		args[0].Call("preventDefault")
-
-		if squash.State == app.StatePlaying {
+	// Pause/Resume, also with the cursor outside the canvas
+	doc.Call("addEventListener", "contextmenu", js.FuncOf(func(this js.Value, args []js.Value) any {
+		switch squash.State {
+		case app.StatePlaying:
 			squash.State = app.StatePaused
-		} else if squash.State == app.StatePaused {
+		case app.StatePaused:
 			squash.State = app.StatePlaying
+		default:
+			return nil // keeps the browser menu outside the match
 		}
+
+		args[0].Call("preventDefault")
 		return nil
 	}))
 
-	canvas.Call("addEventListener", "mousemove", js.FuncOf(func(this js.Value, args []js.Value) any {
+	// Heard on the document, so the paddle reaches both edges
+	doc.Call("addEventListener", "mousemove", js.FuncOf(func(this js.Value, args []js.Value) any {
 		if squash.State != app.StatePlaying {
 			return nil
 		}
 
 		rect := canvas.Call("getBoundingClientRect")
-		mouseY := args[0].Get("clientY").Float() - rect.Get("top").Float()
-		squash.CalcMovePaddle(mouseY)
+		border := canvas.Get("clientLeft").Float()
+		x := args[0].Get("clientX").Float() - rect.Get("left").Float() - border
+		squash.CalcMovePaddle(viewport.ToLogicalX(x))
 		return nil
 	}))
 }
