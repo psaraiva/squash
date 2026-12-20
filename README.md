@@ -82,8 +82,8 @@ http://localhost:8080?debug=true&lives=5&level=10&boost=0.8&ballsize=0.7&fps=60
 ### Prerequisites
 
 **Option 1: Local Execution**
-- Go 1.23+
-- TinyGo (to compile to WASM)
+- Go 1.27+
+- TinyGo 0.45+ (to compile to WASM)
 
 **Option 2: Docker Execution** 🐳
 - Docker installed
@@ -120,7 +120,7 @@ make docker-clean    # Remove container and image
 
 #### 💻 **Option 2: Local Execution**
 
-Requires Go 1.23+ and TinyGo installed.
+Requires Go 1.27+ and TinyGo 0.45+ installed.
 
 ```bash
 # Install dependencies
@@ -188,7 +188,7 @@ make go-mock
 <summary>🚀 <b>Technology Stack</b> (click to expand)</summary>
 
 ### Core
-- **Go 1.23** - Main programming language
+- **Go 1.27** - Main programming language
 - **TinyGo** - Optimized compiler for WebAssembly
 - **WebAssembly (WASM)** - Technology to run Go code in the browser
 - **JavaScript** - Integration with browser APIs via `syscall/js`

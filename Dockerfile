@@ -1,5 +1,5 @@
 # Stage 1: Build
-FROM tinygo/tinygo:0.33.0 AS builder
+FROM tinygo/tinygo:0.45.0 AS builder
 
 USER root
 WORKDIR /app
@@ -19,7 +19,7 @@ RUN cp $(tinygo env TINYGOROOT)/targets/wasm_exec.js bin/web/ && \
 
 RUN tinygo build -o bin/web/squash.wasm -target wasm ./cmd/wasm
 
-FROM golang:1.23-alpine
+FROM golang:1.27-alpine
 
 WORKDIR /app
 
